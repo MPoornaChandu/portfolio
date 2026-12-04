@@ -5,9 +5,9 @@ import { Hero } from "@/components/hero/hero";
 import { SectionTitle } from "@/components/section-title";
 import { Skills } from "@/components/skills/skills";
 import { SiteNav } from "@/components/site-nav";
+import { Work } from "@/components/work/work";
 
 const sections = [
-  { id: "work", title: "Work" },
   { id: "experience", title: "Experience" },
   { id: "twin", title: "AI Twin" },
   { id: "contact", title: "Let’s Build" },
@@ -24,6 +24,7 @@ export default function Home() {
         <Hero />
         <About />
         <Skills modelUrl={neuralCore} />
+        <Work />
         {sections.map(({ id, title }) => (
           <section key={id} id={id} className="section-stage" aria-labelledby={`${id}-title`} tabIndex={-1}>
             <div className="stage-frame">

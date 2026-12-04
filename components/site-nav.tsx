@@ -13,11 +13,12 @@ const links = [
   { id: "contact", label: "Contact" },
 ];
 
-export function SiteNav({ resumeAvailable }: { resumeAvailable: boolean }) {
+export function SiteNav({ resumeAvailable, onProjectPage = false }: { resumeAvailable: boolean; onProjectPage?: boolean }) {
   const menu = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [active, setActive] = useState("hero");
+  const sectionPath = onProjectPage ? "/" : "";
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 768px)");
@@ -87,12 +88,12 @@ export function SiteNav({ resumeAvailable }: { resumeAvailable: boolean }) {
     <>
       <header className="site-header" data-hidden={hidden}>
         <div className="nav-inner">
-          <a className="brand-link" href="#hero" aria-label="Poorna Chandu · Home">
+          <a className="brand-link" href={`${sectionPath}#hero`} aria-label="Poorna Chandu · Home">
             <Monogram className="nav-monogram" />
           </a>
           <nav className="desktop-nav" aria-label="Main">
             {links.map(({ id, label }) => (
-              <a key={id} className="nav-link" href={`#${id}`} aria-current={active === id ? "location" : undefined}>
+              <a key={id} className="nav-link" href={`${sectionPath}#${id}`} aria-current={active === id ? "location" : undefined}>
                 {label}
               </a>
             ))}
@@ -130,7 +131,7 @@ export function SiteNav({ resumeAvailable }: { resumeAvailable: boolean }) {
             {links.map(({ id, label }) => (
               <a
                 key={id}
-                href={`#${id}`}
+                href={`${sectionPath}#${id}`}
                 aria-current={active === id ? "location" : undefined}
                 onClick={(event) => {
                   if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) menu.current?.close();

@@ -11,7 +11,7 @@ export const surfaceNoise = /* glsl */ `
   float coreNoise(vec3 p) {
     vec3 cell = floor(p);
     vec3 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
+    f = f * f * f * (f * (6.0 * f - 15.0) + 10.0);
     return mix(
       mix(mix(coreHash(cell), coreHash(cell + vec3(1, 0, 0)), f.x),
           mix(coreHash(cell + vec3(0, 1, 0)), coreHash(cell + vec3(1, 1, 0)), f.x), f.y),
@@ -20,10 +20,17 @@ export const surfaceNoise = /* glsl */ `
   }
 
   vec3 coreSurface(vec3 unit) {
-    vec3 domain = unit * 2.1 + vec3(coreProgress * 1.8, coreTime * 0.105, coreProgress * -1.5);
-    float noise = coreNoise(domain) * 0.76 + coreNoise(domain * 2.05) * 0.24;
-    return unit * (1.0 + (noise - 0.5) * (0.18 + coreProgress * 0.54));
+    vec3 domain = unit * 1.18 + vec3(coreProgress * 1.1, coreTime * 0.07, coreProgress * -0.8);
+    float noise = mix(coreNoise(domain), coreNoise(domain * 1.75), 0.08);
+    return unit * (1.0 + (noise - 0.5) * (0.09 + coreProgress * 0.27));
   }
+`;
+
+export const surfaceRim = /* glsl */ `
+  float coreFacing = max(dot(normal, normalize(vViewPosition)), 0.0);
+  float coreFresnel = pow(1.0 - coreFacing, 3.7);
+  outgoingLight += vec3(0.578, 1.0, 0.047) * coreFresnel * 0.12;
+  #include <opaque_fragment>
 `;
 
 export const surfaceNormals = /* glsl */ `

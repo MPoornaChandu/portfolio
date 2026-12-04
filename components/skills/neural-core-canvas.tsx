@@ -3,14 +3,14 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment } from "@react-three/drei/core/Environment";
-import { Lightformer } from "@react-three/drei/core/Lightformer";
 import { useGLTF } from "@react-three/drei/core/Gltf";
 import {
-  AdditiveBlending, Box3, IcosahedronGeometry, MathUtils, Vector3, WireframeGeometry,
+  AdditiveBlending, Box3, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, IcosahedronGeometry,
+  LinearFilter, MathUtils, RGBAFormat, Vector3, WireframeGeometry,
   type Group, type Mesh, type MeshPhysicalMaterial,
 } from "three";
 import { SceneBoundary } from "@/components/scene-boundary";
-import { nodeFragmentShader, nodeVertexShader, surfaceNoise, surfaceNormals } from "./core-shaders";
+import { nodeFragmentShader, nodeVertexShader, surfaceNoise, surfaceNormals, surfaceRim } from "./core-shaders";
 
 export type CoreMotion = { progress: number };
 
@@ -22,6 +22,42 @@ type CoreProps = {
   onReady: (ready: boolean) => void;
   onFailure: () => void;
 };
+
+function StudioEnvironment({ compact }: { compact: boolean }) {
+  const map = useMemo(() => {
+    const width = compact ? 128 : 256;
+    const height = width / 2;
+    const pixels = new Uint16Array(width * height * 4);
+    const direction = new Vector3();
+    const key = new Vector3(-0.6, 0.72, 0.42).normalize();
+    const strip = new Vector3(0.8, 0.39, -0.45).normalize();
+    const fill = new Vector3(0.36, -0.61, 0.7).normalize();
+
+    for (let y = 0; y < height; y++) {
+      const latitude = ((y + 0.5) / height - 0.5) * Math.PI;
+      for (let x = 0; x < width; x++) {
+        const longitude = ((x + 0.5) / width - 0.5) * 2 * Math.PI;
+        direction.set(Math.cos(latitude) * Math.cos(longitude), Math.sin(latitude), Math.cos(latitude) * Math.sin(longitude));
+        const light = 0.16 + (direction.y + 1) * 0.055
+          + 0.86 * Math.exp((direction.dot(key) - 1) * 5.5)
+          + 0.5 * Math.exp((direction.dot(strip) - 1) * 7.5)
+          + 0.26 * Math.exp((direction.dot(fill) - 1) * 4);
+        const offset = (y * width + x) * 4;
+        pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = DataUtils.toHalfFloat(light);
+        pixels[offset + 3] = 0x3c00;
+      }
+    }
+
+    const texture = new DataTexture(pixels, width, height, RGBAFormat, HalfFloatType);
+    texture.mapping = EquirectangularReflectionMapping;
+    texture.magFilter = texture.minFilter = LinearFilter;
+    texture.needsUpdate = true;
+    return texture;
+  }, [compact]);
+
+  useEffect(() => () => map.dispose(), [map]);
+  return <Environment map={map} />;
+}
 
 function CoreNetwork({ compact }: { compact: boolean }) {
   const dpr = useThree(({ viewport }) => viewport.dpr);
@@ -77,6 +113,7 @@ function ProceduralCore({ compact, motion }: { compact: boolean; motion: CoreMot
       .replace("#include <common>", `#include <common>\n${surfaceNoise}`)
       .replace("#include <beginnormal_vertex>", surfaceNormals)
       .replace("#include <begin_vertex>", "vec3 transformed = corePosition;");
+    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", surfaceRim);
   }, [uniforms]);
 
   useFrame((_, delta) => {
@@ -88,7 +125,7 @@ function ProceduralCore({ compact, motion }: { compact: boolean; motion: CoreMot
     <>
       <mesh>
         <sphereGeometry args={compact ? [1, 40, 28] : [1, 76, 52]} />
-        <meshPhysicalMaterial color="#e4e4e8" metalness={1} roughness={0.15} clearcoat={0.55} envMapIntensity={1.35} onBeforeCompile={compile} />
+        <meshPhysicalMaterial color="#e7e7e7" metalness={1} roughness={0.21} clearcoat={0.27} clearcoatRoughness={0.23} envMapIntensity={1.05} onBeforeCompile={compile} />
       </mesh>
       <CoreNetwork compact={compact} />
     </>
@@ -175,14 +212,7 @@ function CoreScene({ modelUrl, compact, motion, onReady, onFailure }: Omit<CoreP
 
   return (
     <>
-      <Environment frames={1} resolution={compact ? 64 : 128}>
-        <color attach="background" args={["#373739"]} />
-        <Lightformer form="rect" position={[-3, 3, 1]} rotation={[0, Math.PI / 2, 0.3]} scale={[4, 6, 1]} intensity={3.8} />
-        <Lightformer form="rect" position={[3.5, 0.8, 2]} rotation={[0, -Math.PI / 2, -0.15]} scale={[2.3, 7, 1]} intensity={2.6} />
-        <Lightformer form="rect" position={[0, 4, -1]} rotation={[Math.PI / 2, 0, 0]} scale={[8, 2, 1]} intensity={3.7} />
-        <Lightformer form="rect" position={[0, -3.2, 2]} rotation={[-Math.PI / 2, 0, 0]} scale={[7, 4, 1]} intensity={0.98} />
-        <Lightformer form="rect" position={[1, 1, -4]} scale={[2, 6, 1]} intensity={1.35} />
-      </Environment>
+      <StudioEnvironment compact={compact} />
       <ambientLight intensity={0.23} />
       <group ref={tilt}>
         <group ref={spin}>
