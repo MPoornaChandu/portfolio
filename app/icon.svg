@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="chrome" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" />
+      <stop offset=".35" stop-color="#D9D9DE" />
+      <stop offset=".60" stop-color="#8E8E96" />
+      <stop offset=".78" stop-color="#F2F2F4" />
+      <stop offset="1" stop-color="#A7A7AF" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="24" fill="#0A0A0B" />
+  <g transform="translate(8 32)">
+    <path fill="url(#chrome)" fill-rule="evenodd" d="M4 10h31l10 10v18L35 48H18v6H4V10Zm14 12v14h13l3-3v-8l-3-3H18ZM60 10h21l10 10v7H77v-3l-2-2h-9l-3 3v14l3 3h9l2-2v-3h14v7L81 54H60L49 43V21l11-11Z" />
+    <circle cx="103" cy="47" r="7" fill="#C8FF3D" />
+  </g>
+</svg>
