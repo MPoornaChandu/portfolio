@@ -18,18 +18,26 @@ export function About() {
   const section = useRef<HTMLElement>(null);
   const paragraph = useRef<HTMLParagraphElement>(null);
   const portrait = useRef<HTMLDivElement>(null);
+  const portraitArt = useRef<HTMLDivElement>(null);
 
   useGSAP(() => {
+    const portraitFrame = portrait.current;
+    if (!portraitFrame) return;
+
     const media = gsap.matchMedia();
-    media.add({ motion: "(prefers-reduced-motion: no-preference)", reduce: "(prefers-reduced-motion: reduce)" }, ({ conditions }) => {
+    media.add({
+      motion: "(prefers-reduced-motion: no-preference)",
+      reduce: "(prefers-reduced-motion: reduce)",
+    }, ({ conditions }) => {
       if (conditions?.reduce) {
-        gsap.from([paragraph.current, portrait.current], {
-          opacity: 0,
-          duration: 0.32,
-          stagger: 0.08,
-          clearProps: "opacity",
-          scrollTrigger: { trigger: paragraph.current, start: "top 94%", once: true },
-        });
+        for (const element of [paragraph.current, portraitFrame]) {
+          gsap.from(element, {
+            opacity: 0,
+            duration: 0.32,
+            clearProps: "opacity",
+            scrollTrigger: { trigger: element, start: "top 94%", once: true },
+          });
+        }
         return;
       }
 
@@ -40,12 +48,26 @@ export function About() {
         stagger: { amount: 0.88 },
         scrollTrigger: { trigger: paragraph.current, start: "top 87%", end: "bottom 44%", scrub: true },
       });
-      gsap.fromTo(portrait.current, { clipPath: "inset(0 100% 0 0)" }, {
+      gsap.fromTo(portraitFrame, { clipPath: "inset(0 100% 0 0)" }, {
         clipPath: "inset(0 0% 0 0)",
         ease: "power3.inOut",
         duration: 0.95,
         clearProps: "clipPath",
-        scrollTrigger: { trigger: portrait.current, start: "top 85%", once: true },
+        scrollTrigger: { trigger: portraitFrame, start: "top 85%", once: true },
+      });
+
+      // Match the portrait's vertical padding so the wipe never clips the parallax travel.
+      const travel = () => Number.parseFloat(getComputedStyle(portraitFrame).paddingTop);
+      gsap.fromTo(portraitArt.current, { y: () => -travel() }, {
+        y: travel,
+        ease: "none",
+        scrollTrigger: {
+          trigger: portraitFrame,
+          start: "center 68%",
+          end: "center 32%",
+          scrub: true,
+          invalidateOnRefresh: true,
+        },
       });
     }, section);
     return () => media.revert();
@@ -56,24 +78,27 @@ export function About() {
       <div className={`stage-frame ${styles.frame}`}>
         <SectionTitle id="about-title">About</SectionTitle>
         <div className={styles.layout}>
-          <p className={styles.copy} ref={paragraph}>
-            {words.map((word, index) => (
-              <Fragment key={index}>{index > 0 && " "}<span data-about-word>{word}</span></Fragment>
-            ))}
-          </p>
           <div className={styles.side}>
             <div ref={portrait} className={styles.portrait}>
-              <Image
-                fill
-                src="/poorna-cutout-color.png"
-                sizes="(max-width: 767px) 90vw, (max-width: 1200px) 37vw, 460px"
-                alt="Colour portrait of Poorna Chandu Moida"
-              />
+              <div ref={portraitArt} className={styles.portraitArt}>
+                <Image
+                  src="/poorna-desk.png"
+                  width={1605}
+                  height={980}
+                  sizes="(max-width: 767px) 88vw, (max-width: 1700px) 45vw, 760px"
+                  alt="Poorna Chandu Moida at his desk with a laptop and mug"
+                />
+              </div>
             </div>
             <ul className={`${styles.facts} font-mono`} aria-label="Quick facts">
               {facts.map((fact) => <li key={fact}>{fact}</li>)}
             </ul>
           </div>
+          <p className={styles.copy} ref={paragraph}>
+            {words.map((word, index) => (
+              <Fragment key={index}>{index > 0 && " "}<span data-about-word>{word}</span></Fragment>
+            ))}
+          </p>
         </div>
       </div>
     </section>
