@@ -31,6 +31,8 @@ function StudioEnvironment({ compact }: { compact: boolean }) {
     const direction = new Vector3();
     const key = new Vector3(-0.6, 0.72, 0.42).normalize();
     const strip = new Vector3(0.8, 0.39, -0.45).normalize();
+    const stripAcross = new Vector3(0, 1, 0).cross(strip).normalize();
+    const stripAlong = new Vector3().crossVectors(strip, stripAcross);
     const fill = new Vector3(0.36, -0.61, 0.7).normalize();
 
     for (let y = 0; y < height; y++) {
@@ -38,10 +40,12 @@ function StudioEnvironment({ compact }: { compact: boolean }) {
       for (let x = 0; x < width; x++) {
         const longitude = ((x + 0.5) / width - 0.5) * 2 * Math.PI;
         direction.set(Math.cos(latitude) * Math.cos(longitude), Math.sin(latitude), Math.cos(latitude) * Math.sin(longitude));
-        const light = 0.16 + (direction.y + 1) * 0.055
-          + 0.86 * Math.exp((direction.dot(key) - 1) * 5.5)
-          + 0.5 * Math.exp((direction.dot(strip) - 1) * 7.5)
-          + 0.26 * Math.exp((direction.dot(fill) - 1) * 4);
+        const softbox = Math.max(0, direction.dot(strip)) ** 2
+          * Math.exp(-20 * direction.dot(stripAcross) ** 2 - 3.4 * direction.dot(stripAlong) ** 2);
+        const light = 0.085 + (direction.y + 1) * 0.055
+          + 0.93 * Math.exp((direction.dot(key) - 1) * 5.5)
+          + 0.76 * softbox
+          + 0.18 * Math.exp((direction.dot(fill) - 1) * 4);
         const offset = (y * width + x) * 4;
         pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = DataUtils.toHalfFloat(light);
         pixels[offset + 3] = 0x3c00;
@@ -125,7 +129,7 @@ function ProceduralCore({ compact, motion }: { compact: boolean; motion: CoreMot
     <>
       <mesh>
         <sphereGeometry args={compact ? [1, 40, 28] : [1, 76, 52]} />
-        <meshPhysicalMaterial color="#e7e7e7" metalness={1} roughness={0.21} clearcoat={0.27} clearcoatRoughness={0.23} envMapIntensity={1.05} onBeforeCompile={compile} />
+        <meshPhysicalMaterial color="#e7e7e7" metalness={1} roughness={0.12} clearcoat={0.27} clearcoatRoughness={0.17} envMapIntensity={1.22} onBeforeCompile={compile} />
       </mesh>
       <CoreNetwork compact={compact} />
     </>

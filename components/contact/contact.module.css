@@ -1,0 +1,101 @@
+.section { background-image: radial-gradient(ellipse at 48% 26%, #1a1a1d, transparent 70%); }
+
+.frame {
+  min-height: min(33rem, 78svh);
+  grid-template-rows: auto auto 1fr;
+  align-items: start;
+  justify-items: stretch;
+  padding-block: clamp(4rem, 10vw, 9.5rem) 0;
+}
+
+.title {
+  font-size: clamp(2.3rem, 16.2vw, 16.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2.25rem;
+  margin-top: clamp(1.35rem, 4.8vw, 4.25rem);
+}
+
+.email {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 3rem;
+  align-items: stretch;
+  font-size: clamp(0.78rem, 1.7vw, 1rem);
+  font-weight: 600;
+}
+
+.emailFace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.5rem, 2vw, 1.6rem);
+  padding: 0.65rem clamp(0.7rem, 2vw, 1.15rem);
+  border: 1px solid var(--volt);
+  background: var(--volt);
+  color: var(--bg);
+  pointer-events: none;
+}
+
+.emailFace svg { flex-shrink: 0; }
+.email:hover .emailFace { border-color: var(--ink); background: var(--ink); }
+
+.profiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem clamp(1rem, 3vw, 2.3rem);
+  font-size: 0.875rem;
+}
+
+.profiles a { display: inline-flex; min-height: 2.75rem; align-items: center; }
+.profiles a:hover { color: var(--volt); }
+
+.footer {
+  display: flex;
+  min-height: 4.3rem;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: end;
+  justify-content: space-between;
+  gap: 0.4rem 1.6rem;
+  margin-top: clamp(2rem, 5vw, 4.5rem);
+  padding-block: 0.8rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-dim);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.footer small { font-size: inherit; }
+
+.toast {
+  position: fixed;
+  z-index: 65;
+  right: var(--gutter);
+  bottom: 1.5rem;
+  max-width: calc(100% - 2 * var(--gutter));
+  padding: 0.7rem 1rem;
+  transform: translateY(0.5rem);
+  border: 1px solid #39393c;
+  border-left-color: var(--volt);
+  background: var(--bg-2);
+  color: var(--ink);
+  font-size: 0.875rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 190ms ease, transform 190ms ease;
+}
+
+.toast[data-visible="true"] { transform: none; opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }

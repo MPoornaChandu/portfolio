@@ -212,10 +212,6 @@ body::after {
   white-space: nowrap;
 }
 
-.resume-control[aria-disabled="true"] {
-  color: var(--ink-dim);
-}
-
 .resume-face {
   display: inline-flex;
   align-items: center;

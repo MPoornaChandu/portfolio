@@ -97,7 +97,7 @@ export function SiteNav({ resumeAvailable, onProjectPage = false }: { resumeAvai
                 {label}
               </a>
             ))}
-            <ResumeControl available={resumeAvailable} magnetic />
+            {resumeAvailable && <ResumeControl magnetic />}
           </nav>
           <button
             type="button"
@@ -141,7 +141,7 @@ export function SiteNav({ resumeAvailable, onProjectPage = false }: { resumeAvai
               </a>
             ))}
           </nav>
-          <div className="mobile-resume"><ResumeControl available={resumeAvailable} /></div>
+          {resumeAvailable && <div className="mobile-resume"><ResumeControl /></div>}
         </div>
       </dialog>
     </>

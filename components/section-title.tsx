@@ -8,7 +8,7 @@ import { ChromeText } from "@/components/chrome-text";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-export function SectionTitle({ id, children }: { id: string; children: string | string[] }) {
+export function SectionTitle({ id, children, className = "" }: { id: string; children: string | string[]; className?: string }) {
   const title = useRef<HTMLHeadingElement>(null);
   const lines = Array.isArray(children) ? children : [children];
 
@@ -29,7 +29,7 @@ export function SectionTitle({ id, children }: { id: string; children: string | 
   }, { scope: title });
 
   return (
-    <h2 ref={title} className="section-title" id={id}>
+    <h2 ref={title} className={`section-title ${className}`} id={id}>
       {lines.map((line, index) => (
         <Fragment key={`${line}-${index}`}>
           {index > 0 && " "}

@@ -6,7 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ChromeText } from "@/components/chrome-text";
 import { HeroPortrait } from "./hero-portrait";
-import { HyderabadClock } from "./hyderabad-clock";
+import { HyderabadClock } from "@/components/hyderabad-clock";
 import styles from "./hero.module.css";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
