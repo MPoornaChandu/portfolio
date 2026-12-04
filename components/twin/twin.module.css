@@ -1,0 +1,161 @@
+.sectionFrame {
+  align-content: center;
+  align-items: start;
+  justify-items: stretch;
+  padding-block: clamp(3.5rem, 8vw, 8.75rem);
+}
+
+.sectionActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  margin-top: clamp(1.65rem, 4vw, 3.6rem);
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--line);
+}
+
+.sectionActions p { color: var(--ink); font-size: clamp(1rem, 2vw, 1.4rem); }
+
+.openButton, .floating, .send {
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--volt);
+  background: var(--volt);
+  color: var(--bg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.openButton:hover, .floating:hover, .send:not(:disabled):hover { border-color: var(--ink); background: var(--ink); }
+
+.floating {
+  position: fixed;
+  z-index: 49;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(4.1rem, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 5px 24px #0009;
+}
+
+.panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(100%, 29rem);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  border-left: 1px solid #37373e;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.panel[open] { animation: enter 290ms cubic-bezier(.22, 1, .36, 1) both; }
+.panel::backdrop { background: rgb(0 0 0 / 0.64); }
+
+@keyframes enter {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+
+.panelLayout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: max(1rem, env(safe-area-inset-top)) clamp(0.9rem, 5vw, 1.6rem) 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.panelTitle {
+  font-family: var(--type-display), Impact, sans-serif;
+  font-size: clamp(2.45rem, 10vw, 3.65rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.close {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--line);
+}
+
+.close:hover { border-color: var(--volt); }
+
+.transcript {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.35rem clamp(0.9rem, 5vw, 1.6rem);
+  scrollbar-width: thin;
+}
+
+.welcome { display: grid; gap: 1.15rem; }
+.welcome p { font-size: 1.07rem; }
+.suggestions { display: grid; gap: 0.55rem; }
+.suggestions button {
+  min-height: 2.75rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #343439;
+  background: var(--bg-2);
+  color: var(--ink);
+  font-size: 0.875rem;
+  text-align: left;
+}
+.suggestions button:hover { border-color: var(--volt); }
+
+.turns, .turn { display: grid; gap: 0.8rem; }
+.turn { justify-items: start; }
+.question, .answer, .waiting, .notice {
+  max-width: 92%;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.question { justify-self: end; border: 1px solid #3e3e43; background: #19191c; }
+.answer { border-left: 2px solid var(--volt); background: var(--bg-2); }
+.waiting, .notice { color: #b0b0b7; }
+.notice { margin-top: 0.85rem; border: 1px solid #38383d; }
+
+.form {
+  display: grid;
+  gap: 0.32rem;
+  padding: 0.9rem clamp(0.9rem, 5vw, 1.6rem) max(0.9rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bg-2);
+}
+
+.composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.65rem; }
+.composer textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  resize: none;
+  border: 1px solid #3a3a3e;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 1rem;
+}
+.composer textarea::placeholder { color: #8d8d94; }
+.send:disabled { border-color: #46464b; background: #242428; color: #a9a9b0; }
+.counter { justify-self: end; color: var(--ink-dim); font-size: 0.6875rem; }
+
+@media (prefers-reduced-motion: reduce) { .panel[open] { animation: none; } }

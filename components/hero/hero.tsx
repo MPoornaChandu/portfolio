@@ -7,11 +7,11 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ChromeText } from "@/components/chrome-text";
 import { HeroPortrait } from "./hero-portrait";
 import { HyderabadClock } from "@/components/hyderabad-clock";
+import { AI_TWIN_DIALOG_ID, openTwin } from "@/components/twin/open-twin";
 import styles from "./hero.module.css";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-export const AI_TWIN_OPEN_EVENT = "portfolio:open-ai-twin";
 
 export function Hero() {
   const section = useRef<HTMLElement>(null);
@@ -88,7 +88,9 @@ export function Hero() {
             <button
               className={styles.action}
               type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent(AI_TWIN_OPEN_EVENT, { detail: { source: "hero" } }))}
+              aria-haspopup="dialog"
+              aria-controls={AI_TWIN_DIALOG_ID}
+              onClick={openTwin}
             >
               Ask my AI twin
             </button>

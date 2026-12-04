@@ -319,7 +319,7 @@ body::after {
 }
 
 /* Intro curtain */
-html[data-intro], html:has(.mobile-menu[open]) {
+html[data-intro], html:has(.mobile-menu[open], .twin-panel[open]) {
   overflow: hidden;
 }
 
@@ -440,8 +440,8 @@ html[data-intro] .intro { display: block; }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html[data-cursor]:not([data-intro], :has(.mobile-menu[open])) :is(body, body *) { cursor: none; }
-  html[data-cursor]:not([data-intro], :has(.mobile-menu[open])) :is(.cursor-dot, .cursor-ring) { display: block; }
+  html[data-cursor]:not([data-intro], :has(.mobile-menu[open], .twin-panel[open])) :is(body, body *) { cursor: none; }
+  html[data-cursor]:not([data-intro], :has(.mobile-menu[open], .twin-panel[open])) :is(.cursor-dot, .cursor-ring) { display: block; }
   html:is([data-cursor="hover"], [data-cursor="view"]) .cursor-ring { color: white; mix-blend-mode: difference; }
   html:is([data-cursor="hover"], [data-cursor="view"]) .cursor-ring span { width: 80px; height: 80px; }
   html[data-cursor="view"] .cursor-ring span { font-size: 11px; }

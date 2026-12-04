@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { CustomCursor } from "@/components/custom-cursor";
 import { IntroLoader } from "@/components/intro-loader";
 import { SmoothScroll } from "@/components/smooth-scroll";
+import { TwinChat } from "@/components/twin/twin-chat";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <div id="site-shell">
             <a className="skip-link" href="#main">Skip to content</a>
             {children}
+            <TwinChat />
           </div>
         </SmoothScroll>
         <CustomCursor />

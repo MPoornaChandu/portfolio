@@ -4,9 +4,9 @@ import { About } from "@/components/about/about";
 import { Contact } from "@/components/contact/contact";
 import { Experience } from "@/components/experience/experience";
 import { Hero } from "@/components/hero/hero";
-import { SectionTitle } from "@/components/section-title";
 import { Skills } from "@/components/skills/skills";
 import { SiteNav } from "@/components/site-nav";
+import { TwinSection } from "@/components/twin/twin-section";
 import { Work } from "@/components/work/work";
 
 export default function Home() {
@@ -23,9 +23,7 @@ export default function Home() {
         <Skills modelUrl={neuralCore} />
         <Work />
         <Experience certificateUrl={certificateUrl} />
-        <section id="twin" className="section-stage" aria-labelledby="twin-title" tabIndex={-1}>
-          <div className="stage-frame"><SectionTitle id="twin-title">AI Twin</SectionTitle></div>
-        </section>
+        <TwinSection />
         <Contact resumeAvailable={resumeAvailable} />
       </main>
     </>
