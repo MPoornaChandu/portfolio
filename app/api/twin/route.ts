@@ -4,6 +4,7 @@ import { profile } from "@/data/profile";
 
 export const runtime = "nodejs";
 
+const defaultModel = "gemini-3.5-flash-lite";
 const windowMs = 60_000;
 const requestLimit = 10;
 const maxWords = 79;
@@ -72,11 +73,12 @@ export async function POST(request: Request) {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return errorResponse(`The AI twin is waiting to be configured. You can email Poorna at ${profile.contact.email}.`, 503);
 
+  const model = process.env.GEMINI_MODEL?.trim() || defaultModel;
   let answer;
   try {
     const client = new GoogleGenAI({ apiKey: key });
     answer = await client.models.generateContentStream({
-      model: "gemini-2.5-flash",
+      model,
       contents: body.message.trim(),
       config: {
         systemInstruction: instructions,
