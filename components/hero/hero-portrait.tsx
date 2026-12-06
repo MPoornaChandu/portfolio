@@ -2,13 +2,18 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import { SceneBoundary } from "@/components/scene-boundary";
-import type { PortraitMotion } from "./particle-canvas";
+import type { PortraitInput, PortraitMotion } from "./particle-canvas";
 import styles from "./hero.module.css";
 
 const ParticleCanvas = dynamic(() => import("./particle-canvas"), { ssr: false });
 const overscan = 0.14;
+
+function portraitPoint({ currentTarget, clientX, clientY }: MouseEvent<HTMLButtonElement>) {
+  const bounds = currentTarget.getBoundingClientRect();
+  return { x: (clientX - bounds.left) / bounds.width, y: (clientY - bounds.top) / bounds.height };
+}
 
 export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | null>; motion: PortraitMotion }) {
   const [image, setImage] = useState<HTMLImageElement>();
@@ -18,6 +23,8 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
   const [visited, setVisited] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const input = useRef<PortraitInput>({ hover: null, shocks: [], lastShock: -Infinity });
+  const lens = useRef<HTMLSpanElement>(null);
   const fail = useCallback(() => setFailed(true), []);
 
   useEffect(() => {
@@ -50,9 +57,34 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
   }, [hero]);
 
   const showCanvas = Boolean(allowed && visited && !failed && image);
+  const interactive = showCanvas && ready;
+
+  function move(event: PointerEvent<HTMLButtonElement>) {
+    if (mobile || event.pointerType !== "mouse") return;
+    const point = portraitPoint(event);
+    input.current.hover = point;
+    if (lens.current) {
+      lens.current.style.left = `${point.x * 100}%`;
+      lens.current.style.top = `${point.y * 100}%`;
+      lens.current.dataset.visible = "";
+    }
+  }
+
+  function clearHover() {
+    input.current.hover = null;
+    lens.current?.removeAttribute("data-visible");
+  }
+
+  function shock(event: MouseEvent<HTMLButtonElement>) {
+    const time = performance.now();
+    if (time - input.current.lastShock < 250) return;
+    const point = event.detail === 0 ? { x: 0.58, y: 0.26 } : portraitPoint(event);
+    input.current.lastShock = time;
+    input.current.shocks.push({ ...point, time });
+  }
 
   return (
-    <div className={styles.portrait} data-renderer={showCanvas && ready ? "particles" : "image"}>
+    <div className={styles.portrait} data-renderer={interactive ? "particles" : "image"}>
       <Image
         alt="Black-and-white portrait of Poorna Chandu Moida"
         className={styles.image}
@@ -71,12 +103,25 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
               active={visible}
               motion={motion}
               overscan={overscan}
+              input={input}
               onReady={setReady}
               onFailure={fail}
             />
           </SceneBoundary>
         </div>
       )}
+      {interactive && (
+        <button
+          aria-label="Send a shockwave through the portrait"
+          className={styles.portraitControl}
+          data-cursor="click"
+          type="button"
+          onPointerMove={move}
+          onPointerLeave={clearHover}
+          onClick={shock}
+        />
+      )}
+      {interactive && !mobile && <span ref={lens} className={styles.lens} aria-hidden="true" />}
     </div>
   );
 }

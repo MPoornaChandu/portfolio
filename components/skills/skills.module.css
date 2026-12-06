@@ -31,47 +31,32 @@
   overflow: clip;
   border: 1px solid var(--line);
   background:
-    linear-gradient(transparent calc(50% - 0.5px), #ffffff0a 50%, transparent calc(50% + 0.5px)),
-    linear-gradient(90deg, transparent calc(50% - 0.5px), #ffffff0a 50%, transparent calc(50% + 0.5px)),
-    radial-gradient(ellipse at center, #202023, var(--bg) 74%);
-}
-
-.coreFallback, .coreCanvas {
-  position: absolute;
-  inset: 0;
-  transition: opacity 280ms ease;
+    linear-gradient(transparent calc(50% - 0.5px), #ffae6b16 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), #ffae6b16 50%, transparent calc(50% + 0.5px)),
+    radial-gradient(ellipse at center, #2a1810, #16100e 47%, var(--bg) 82%);
 }
 
 .coreFallback {
-  display: grid;
-  place-items: center;
+  display: block;
+  width: min(88%, 27rem, 60svh);
+  max-height: 96%;
+  transition: opacity 220ms ease;
 }
 
-.coreFallback span {
-  width: min(43%, 38svh);
-  aspect-ratio: 1;
-  border: 1px solid #ffffff22;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 38% 25%, #f5f5f6, #bcc0c2 13%, #454549 34%, #141418 50%, #838389 69%, #222226 85%);
-}
-
-.coreFallback::after {
+.coreCanvas {
   position: absolute;
-  width: min(62%, 54svh);
-  aspect-ratio: 1;
-  transform: rotate(26deg);
-  border: 1px solid rgb(200 255 61 / 0.35);
-  border-radius: 40% 52% 43% 50%;
-  content: "";
+  inset-block: 0;
+  left: 50%;
+  width: min(100%, 34rem);
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
-.coreCanvas { opacity: 0; }
-.coreStage[data-core="webgl"] .coreCanvas { opacity: 1; }
-.coreStage[data-core="webgl"] .coreFallback { opacity: 0; }
+.coreStage[data-renderer="particles"] .coreFallback { opacity: 0; }
 
 .caption {
   margin-top: 0.7rem;
-  color: var(--ink-dim);
+  color: #d9a57a;
   font-size: 0.75rem;
   letter-spacing: 0.095em;
   text-transform: uppercase;
@@ -136,5 +121,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tag, .coreFallback, .coreCanvas { transition: none; }
+  .tag, .coreFallback { transition: none; }
 }

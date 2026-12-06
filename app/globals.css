@@ -319,7 +319,7 @@ body::after {
 }
 
 /* Intro curtain */
-html[data-intro], html:has(.mobile-menu[open], .twin-panel[open]) {
+html[data-intro], html:has(.mobile-menu[open]) {
   overflow: hidden;
 }
 
@@ -414,8 +414,8 @@ html[data-intro] .intro { display: block; }
 
 .cursor-dot {
   z-index: 72;
-  width: 0.3125rem;
-  height: 0.3125rem;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
   background: var(--volt);
   transform: translate(-50%, -50%);
@@ -423,29 +423,30 @@ html[data-intro] .intro { display: block; }
 
 .cursor-ring {
   z-index: 71;
+  width: 18px;
+  height: 18px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
   color: var(--volt);
+  transform: translate(-50%, -50%);
+  transition: width 210ms ease, height 210ms ease;
 }
 
 .cursor-ring span {
-  display: grid;
-  width: 36px;
-  height: 36px;
+  display: none;
   position: absolute;
-  place-items: center;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  font: 500 0 / 1 var(--type-mono), monospace;
-  transform: translate(-50%, -50%);
-  transition: width 210ms ease, height 210ms ease;
+  top: 50%;
+  left: calc(100% + 7px);
+  font: 500 10px / 1 var(--type-mono), monospace;
+  transform: translateY(-50%);
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html[data-cursor]:not([data-intro], :has(.mobile-menu[open], .twin-panel[open])) :is(body, body *) { cursor: none; }
   html[data-cursor]:not([data-intro], :has(.mobile-menu[open], .twin-panel[open])) :is(.cursor-dot, .cursor-ring) { display: block; }
-  html:is([data-cursor="hover"], [data-cursor="view"]) .cursor-ring { color: white; mix-blend-mode: difference; }
-  html:is([data-cursor="hover"], [data-cursor="view"]) .cursor-ring span { width: 80px; height: 80px; }
-  html[data-cursor="view"] .cursor-ring span { font-size: 11px; }
-  html[data-cursor="view"] .cursor-dot { opacity: 0; }
+  html:is([data-cursor="hover"], [data-cursor="view"]) .cursor-ring { width: 24px; height: 24px; color: white; mix-blend-mode: difference; }
+  html[data-cursor="view"] .cursor-ring span:first-child,
+  html[data-cursor="click"] .cursor-ring span:last-child { display: block; }
 }
 
 @media (prefers-reduced-motion: reduce) {

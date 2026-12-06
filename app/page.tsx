@@ -12,7 +12,6 @@ import { Work } from "@/components/work/work";
 export default function Home() {
   const resumeAvailable = existsSync(join(process.cwd(), "public", "resume.pdf"));
   const certificateUrl = existsSync(join(process.cwd(), "public", "internship-certificate.pdf")) ? "/internship-certificate.pdf" : undefined;
-  const neuralCore = existsSync(join(process.cwd(), "public", "models", "neural-core.glb")) ? "/models/neural-core.glb" : null;
 
   return (
     <>
@@ -20,7 +19,7 @@ export default function Home() {
       <main id="main" tabIndex={-1}>
         <Hero />
         <About />
-        <Skills modelUrl={neuralCore} />
+        <Skills />
         <Work />
         <Experience certificateUrl={certificateUrl} />
         <TwinSection />

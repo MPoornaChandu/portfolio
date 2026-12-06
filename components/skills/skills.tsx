@@ -3,29 +3,18 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SectionTitle } from "@/components/section-title";
 import { skillGroups } from "@/data/skills";
-import { NeuralCore } from "./neural-core";
+import { JarvisCore } from "./jarvis-core";
 import styles from "./skills.module.css";
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+gsap.registerPlugin(useGSAP);
 
-export function Skills({ modelUrl }: { modelUrl: string | null }) {
+export function Skills() {
   const section = useRef<HTMLElement>(null);
   const groups = useRef<HTMLDivElement>(null);
-  const motion = useRef({ progress: 0 }).current;
-
   useGSAP(() => {
     const media = gsap.matchMedia();
-    media.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.to(motion, {
-        progress: 1,
-        ease: "none",
-        scrollTrigger: { trigger: groups.current, start: "top 85%", end: "bottom 23%", scrub: true },
-      });
-    });
-
     media.add("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
       const area = groups.current;
       if (!area) return;
@@ -85,8 +74,8 @@ export function Skills({ modelUrl }: { modelUrl: string | null }) {
         <SectionTitle id="skills-title">Skills</SectionTitle>
         <div className={styles.layout}>
           <figure className={styles.pinned}>
-            <NeuralCore modelUrl={modelUrl} motion={motion} />
-            <figcaption className={`${styles.caption} font-mono`}>Neural Core</figcaption>
+            <JarvisCore />
+            <figcaption className={`${styles.caption} font-mono`}>JARVIS CORE</figcaption>
           </figure>
 
           <div ref={groups} className={styles.groups}>

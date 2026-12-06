@@ -82,6 +82,37 @@
 .portrait[data-renderer="particles"] .canvas { opacity: 1; }
 .portrait[data-renderer="particles"] .image { opacity: 0; }
 
+.portraitControl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: manipulation;
+  clip-path: polygon(55% 4%, 68% 5%, 73% 10%, 77% 18%, 85% 24%, 78% 42%, 73% 46%,
+    79% 52%, 92% 61%, 95% 73%, 94% 90%, 8% 90%, 11% 71%, 17% 61%, 35% 52%,
+    43% 46%, 49% 44%, 42% 34%, 35% 25%, 35% 16%, 43% 9%);
+}
+
+.portraitControl:focus-visible { background: rgb(200 255 61 / 0.12); }
+
+.lens {
+  position: absolute;
+  width: 111px;
+  height: 111px;
+  border: 1px solid rgb(200 255 61 / 0.4);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 140ms ease;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lens[data-visible] { opacity: 1; }
+}
+
 .copy {
   z-index: 3;
   position: relative;

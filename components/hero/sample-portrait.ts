@@ -1,6 +1,6 @@
 const luminance = (red: number, green: number, blue: number) => Math.round(0.2126 * red + 0.7152 * green + 0.0722 * blue);
 
-export function samplePortrait(image: HTMLImageElement, count: number) {
+export function samplePortrait(image: HTMLImageElement, count: number, colorImage?: HTMLImageElement) {
   const height = count > 8_000 ? 400 : 240;
   const aspect = 1192 / 1449;
   const width = Math.round(height * aspect);
@@ -12,6 +12,12 @@ export function samplePortrait(image: HTMLImageElement, count: number) {
 
   context.drawImage(image, 0, 0, width, height);
   const { data } = context.getImageData(0, 0, width, height);
+  let colorData: Uint8ClampedArray | undefined;
+  if (colorImage) {
+    context.clearRect(0, 0, width, height);
+    context.drawImage(colorImage, 0, 0, width, height);
+    colorData = context.getImageData(0, 0, width, height).data;
+  }
   const cumulative = new Float32Array(width * height);
   let total = 0;
 
@@ -29,6 +35,7 @@ export function samplePortrait(image: HTMLImageElement, count: number) {
   const positions = new Float32Array(count * 3);
   const scatter = new Float32Array(count * 3);
   const signals = new Float32Array(count * 2);
+  const colors = new Uint8Array(count * 4);
   let pixel = 0;
 
   for (let index = 0; index < count; index++) {
@@ -46,7 +53,14 @@ export function samplePortrait(image: HTMLImageElement, count: number) {
     scatter[at + 2] = Math.random();
     signals[index * 2] = value / 255;
     signals[index * 2 + 1] = data[offset + 3] / 255;
+    if (colorData) {
+      const colorAt = index * 4;
+      colors[colorAt] = colorData[offset];
+      colors[colorAt + 1] = colorData[offset + 1];
+      colors[colorAt + 2] = colorData[offset + 2];
+      colors[colorAt + 3] = colorData[offset + 3];
+    }
   }
 
-  return { positions, scatter, signals, aspect };
+  return { positions, scatter, signals, colors, aspect };
 }

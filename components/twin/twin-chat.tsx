@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ChromeText } from "@/components/chrome-text";
-import { AI_TWIN_DIALOG_ID, AI_TWIN_OPEN_EVENT } from "./open-twin";
+import Image from "next/image";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { AI_TWIN_DIALOG_ID, openTwin } from "./open-twin";
+import { useTwinCinematic } from "./use-twin-cinematic";
+import { cinematicPath } from "./twin-media";
 import styles from "./twin.module.css";
 
 type Turn = { id: number; question: string; answer: string };
@@ -20,6 +22,8 @@ const connectionError = "Couldn’t reach the AI twin. Please try again.";
 
 export function TwinChat() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
   const followLatest = useRef(true);
@@ -28,20 +32,14 @@ export function TwinChat() {
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
+  const [helmetFailed, setHelmetFailed] = useState(false);
 
-  function open() {
-    const panel = dialog.current;
-    if (panel && !panel.open) panel.showModal();
+  const scrollToLatest = useCallback(() => {
     if (transcript.current && followLatest.current) transcript.current.scrollTop = transcript.current.scrollHeight;
-  }
-
-  useEffect(() => {
-    window.addEventListener(AI_TWIN_OPEN_EVENT, open);
-    return () => {
-      window.removeEventListener(AI_TWIN_OPEN_EVENT, open);
-      request.current?.abort();
-    };
   }, []);
+  const preloadTwin = useTwinCinematic({ dialog, launcher, stage }, scrollToLatest);
+
+  useEffect(() => () => request.current?.abort(), []);
 
   useEffect(() => {
     const area = transcript.current;
@@ -121,21 +119,68 @@ export function TwinChat() {
     void send(question);
   }
 
+  function tiltHelmet(event: PointerEvent<HTMLButtonElement>) {
+    if (event.pointerType !== "mouse" || !matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return;
+    const button = event.currentTarget;
+    const rect = button.getBoundingClientRect();
+    const x = (event.clientX - rect.left - rect.width / 2) / rect.width;
+    const y = (event.clientY - rect.top - rect.height / 2) / rect.height;
+    button.style.setProperty("--tilt-x", `${y * -21}deg`);
+    button.style.setProperty("--tilt-y", `${x * 23}deg`);
+    button.style.setProperty("--pull-x", `${x * 12}px`);
+    button.style.setProperty("--pull-y", `${y * 12}px`);
+  }
+
   return (
     <>
-      <button type="button" className={`${styles.floating} font-mono`} onClick={open} aria-haspopup="dialog" aria-controls={AI_TWIN_DIALOG_ID} aria-label="Open AI Twin chat">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-4 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M8 11h8" stroke="currentColor" strokeWidth="1.5" />
-        </svg>
-        AI Twin
+      <button
+        ref={launcher}
+        type="button"
+        className={styles.floating}
+        onClick={openTwin}
+        onFocus={preloadTwin}
+        onPointerEnter={(event) => { if (event.pointerType === "mouse") preloadTwin(); }}
+        onPointerMove={tiltHelmet}
+        onPointerLeave={(event) => {
+          for (const property of ["--tilt-x", "--tilt-y", "--pull-x", "--pull-y"]) event.currentTarget.style.removeProperty(property);
+        }}
+        aria-haspopup="dialog"
+        aria-controls={AI_TWIN_DIALOG_ID}
+        aria-label="Ask my AI twin"
+        aria-expanded={false}
+      >
+        <span className={styles.helmet} aria-hidden="true">
+          {helmetFailed ? <span className={styles.helmetFallback} /> : (
+            <>
+              {(["idle", "active"] as const).map((appearance) => {
+                const path = `${cinematicPath}helmet/helmet_${appearance}`;
+                return (
+                  <picture key={appearance} className={appearance === "active" ? styles.eyes : undefined}>
+                    <source media="(max-width: 767px), (pointer: coarse)" srcSet={`${path}_72.webp 1x, ${path}_144.webp 2x`} />
+                    <source srcSet={`${path}_144.webp 1x, ${path}.webp 2x`} />
+                    <Image src={`${path}_144.webp`} width={144} height={144} loading="eager" unoptimized alt="" onError={appearance === "idle" ? () => setHelmetFailed(true) : undefined} />
+                  </picture>
+                );
+              })}
+            </>
+          )}
+        </span>
+        <span className={`${styles.tooltip} font-mono`} aria-hidden="true">Ask my AI Twin</span>
       </button>
+
+      <div ref={stage} className={styles.flight} aria-hidden="true" data-twin-stage>
+        <div className={styles.actor} data-twin-actor><canvas /></div>
+        <canvas className={styles.sparks} data-twin-sparks />
+      </div>
 
       <dialog id={AI_TWIN_DIALOG_ID} ref={dialog} className={`twin-panel ${styles.panel}`} aria-labelledby="ai-twin-panel-title" data-lenis-prevent>
         <div className={styles.panelLayout}>
           <header className={styles.panelHeader}>
-            <ChromeText as="h2" id="ai-twin-panel-title" className={styles.panelTitle}>AI Twin</ChromeText>
-            <button type="button" className={styles.close} aria-label="Close AI Twin chat" onClick={() => dialog.current?.close()}>
+            <div className={styles.panelIdentity}>
+              <span className={styles.reactor} aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M6 11h28L20 34 6 11Z"/><path d="M12 15h16l-8 14-8-14Z"/></svg></span>
+              <div><span className={`${styles.panelLabel} font-mono`}>AI TWIN</span><h2 id="ai-twin-panel-title" className={styles.panelTitle}>JARVIS</h2></div>
+            </div>
+            <button type="button" className={styles.close} aria-label="Close AI Twin chat" data-twin-close>
               <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
             </button>
           </header>

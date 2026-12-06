@@ -23,8 +23,10 @@ export function CustomCursor() {
 
     function getMode(target: EventTarget | null) {
       if (!(target instanceof Element)) return "default";
-      if (target.closest('[data-cursor="view"]')) return "view";
-      return target.closest(hoverTargets) ? "hover" : "default";
+      const control = target.closest(hoverTargets);
+      if (!control) return "default";
+      if (control.matches('[data-cursor="click"]')) return "click";
+      return control.closest('[data-cursor="view"]') ? "view" : "hover";
     }
 
     function drawRing() {
@@ -84,7 +86,7 @@ export function CustomCursor() {
   return (
     <>
       <div ref={dot} className="cursor-dot" aria-hidden="true" />
-      <div ref={ring} className="cursor-ring" aria-hidden="true"><span>VIEW</span></div>
+      <div ref={ring} className="cursor-ring" aria-hidden="true"><span>VIEW</span><span>CLICK</span></div>
     </>
   );
 }
