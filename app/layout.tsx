@@ -14,20 +14,31 @@ const body = Inter({ subsets: ["latin"], variable: "--type-body" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--type-mono" });
 
 const introStorageKey = "poorna-portfolio:intro-seen";
-const introLimit = 1800;
 const prepareIntro = `(() => {
   try {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || sessionStorage.getItem(${JSON.stringify(introStorageKey)})) return;
-    sessionStorage.setItem(${JSON.stringify(introStorageKey)}, '1');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    if (motion.matches || sessionStorage.getItem(${JSON.stringify(introStorageKey)})) return;
     const root = document.documentElement;
-    root.dataset.introStart = String(performance.now());
-    root.dataset.intro = 'pending';
-    setTimeout(() => {
-      if (root.dataset.intro === 'pending') {
-        delete root.dataset.intro;
-        delete root.dataset.introStart;
-      }
-    }, ${introLimit});
+    const finish = () => {
+      clearTimeout(deadline);
+      delete root.dataset.intro;
+      document.removeEventListener('animationend', onEnd);
+      document.removeEventListener('click', onClick);
+      document.removeEventListener('keydown', onKey);
+      motion.removeEventListener('change', onMotion);
+      if (document.activeElement?.matches('[data-intro-skip]')) document.getElementById('main')?.focus({ preventScroll: true });
+      try { sessionStorage.setItem(${JSON.stringify(introStorageKey)}, '1'); } catch {}
+    };
+    const onEnd = (event) => { if (event.animationName === 'introLifetime' && event.target.matches('.intro')) finish(); };
+    const onClick = (event) => { if (event.target instanceof Element && event.target.closest('[data-intro-skip]')) finish(); };
+    const onKey = (event) => { if (event.key === 'Escape') finish(); };
+    const onMotion = () => { if (motion.matches) finish(); };
+    const deadline = setTimeout(finish, 2800);
+    document.addEventListener('animationend', onEnd);
+    document.addEventListener('click', onClick);
+    document.addEventListener('keydown', onKey);
+    motion.addEventListener('change', onMotion);
+    root.dataset.intro = 'playing';
   } catch {}
 })();`;
 
@@ -47,7 +58,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: prepareIntro }} />
       </head>
       <body className={`${display.variable} ${body.variable} ${mono.variable}`}>
-        <IntroLoader limitMs={introLimit} />
+        <IntroLoader />
         <SmoothScroll>
           <div id="site-shell">
             <a className="skip-link" href="#main">Skip to content</a>

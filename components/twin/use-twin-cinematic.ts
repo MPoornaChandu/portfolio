@@ -7,6 +7,7 @@ import { createTwinMedia, within, type ClipName, type Manifest, type PlaybackMod
 import { createTwinSparks } from "./twin-particles";
 
 type Phase = "IDLE" | "ACTIVATING" | "ASSEMBLING" | "TAKING_OFF" | "OPEN" | "RETURNING" | "LANDING" | "RETRACTING";
+const openingMediaTimeout = 9_000;
 type Elements = {
   dialog: RefObject<HTMLDialogElement | null>;
   launcher: RefObject<HTMLButtonElement | null>;
@@ -163,7 +164,10 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
       const selected = media;
       const data = await selected.metadata();
       signal?.throwIfAborted();
-      let format = await selected.mode(data);
+      const modeReady = selected.mode(data);
+      // Start the takeoff download while the assembly clip's alpha is being checked.
+      void selected.warm(["takeoff"], data, selected.variant).catch(() => {});
+      let format = await modeReady;
       signal?.throwIfAborted();
       try {
         await selected.warm(["assembly", "takeoff"], data, format);
@@ -243,7 +247,7 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
       const stopActivation = () => activation.kill();
       signal.addEventListener("abort", stopActivation, { once: true });
       try {
-        const [{ data, format }] = await Promise.all([within(prepareOpening(signal), 1450, signal), activation.then(() => undefined)]);
+        const [{ data, format }] = await Promise.all([within(prepareOpening(signal), openingMediaTimeout, signal), activation.then(() => undefined)]);
         signal.throwIfAborted();
         const trajectory = stageSequence(data);
         const play = player(data, trajectory, signal, format);
@@ -331,6 +335,7 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
 
     const closeButton = panel.querySelector("[data-twin-close]");
     setPhase("IDLE");
+    if (!motion.matches && !document.hidden) void media.metadata().catch(() => {});
     prewarm.current = () => { preloaded = true; warm(); };
     closeButton?.addEventListener("click", close);
     panel.addEventListener("cancel", closeCancel);

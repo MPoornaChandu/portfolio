@@ -84,7 +84,7 @@ export function createTwinMedia(actor: HTMLElement, canvas: HTMLCanvasElement) {
   const lifetime = new AbortController();
   const videos = new Map<ClipName, { element: HTMLVideoElement; ready: Promise<HTMLVideoElement> }>();
   const atlases = new Map<ClipName, Promise<AtlasImage>>();
-  const variant = matchMedia("(max-width: 767px), (pointer: coarse)").matches ? "mobile" : "desktop";
+  const variant: Exclude<PlaybackMode, "fallback"> = matchMedia("(max-width: 767px), (pointer: coarse)").matches ? "mobile" : "desktop";
   let manifest: Promise<Manifest> | undefined;
   let preferred: Promise<PlaybackMode> | undefined;
   let visible: HTMLElement | undefined;
