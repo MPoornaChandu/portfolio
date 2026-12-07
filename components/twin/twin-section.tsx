@@ -1,8 +1,10 @@
-"use client";
-
 import { SectionTitle } from "@/components/section-title";
-import { AI_TWIN_DIALOG_ID, openTwin } from "./open-twin";
+import { profile } from "@/data/profile";
+import { AskTwinButton, TwinPreview } from "./twin-preview";
 import styles from "./twin.module.css";
+
+const [research, stocks, documents] = profile.projects;
+const example = `He built the ${research.name}, ${documents.name} for chatting with PDFs, and ${stocks.name} for stock analysis.`;
 
 export function TwinSection() {
   return (
@@ -10,10 +12,11 @@ export function TwinSection() {
       <div className={`stage-frame ${styles.sectionFrame}`}>
         <SectionTitle id="twin-title">AI Twin</SectionTitle>
         <div className={styles.sectionActions}>
-          <p>Ask my AI twin anything about me.</p>
-          <button className={`${styles.openButton} font-mono`} type="button" aria-haspopup="dialog" aria-controls={AI_TWIN_DIALOG_ID} onClick={openTwin}>
-            Ask my AI twin
-          </button>
+          <div className={styles.sectionCopy}>
+            <p>Ask my AI twin anything about me.</p>
+            <AskTwinButton />
+          </div>
+          <TwinPreview answer={example} />
         </div>
       </div>
     </section>

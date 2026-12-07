@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import { SceneBoundary } from "@/components/scene-boundary";
+import { supportsWebGL } from "@/components/webgl-support";
+import { useSceneVisibility } from "@/hooks/use-scene-visibility";
 import type { PortraitInput, PortraitMotion } from "./particle-canvas";
 import styles from "./hero.module.css";
 
@@ -19,7 +21,7 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
   const [image, setImage] = useState<HTMLImageElement>();
   const [allowed, setAllowed] = useState(false);
   const [mobile, setMobile] = useState(false);
-  const [visible, setVisible] = useState(false);
+  const { active } = useSceneVisibility(hero);
   const [visited, setVisited] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -29,7 +31,7 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const compact = window.matchMedia("(width < 768px), (pointer: coarse)");
+    const compact = window.matchMedia("(max-width: 768px), (pointer: coarse)");
     const update = () => {
       const canAnimate = !reduce.matches && "WebGL2RenderingContext" in window;
       setAllowed(canAnimate);
@@ -47,14 +49,34 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
   }, []);
 
   useEffect(() => {
-    if (!hero.current) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      setVisible(entry.isIntersecting);
-      if (entry.isIntersecting) setVisited(true);
-    });
-    observer.observe(hero.current);
-    return () => observer.disconnect();
-  }, [hero]);
+    if (!active || !allowed || visited || failed || !image) return;
+    const root = document.documentElement;
+    let timer = 0;
+    let idle = 0;
+
+    function load() {
+      if (supportsWebGL()) setVisited(true);
+      else fail();
+    }
+
+    const observer = new MutationObserver(schedule);
+    function schedule() {
+      if (root.hasAttribute("data-intro")) return;
+      observer.disconnect();
+      timer = window.setTimeout(() => {
+        if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(load, { timeout: 750 });
+        else load();
+      }, 260);
+    }
+
+    observer.observe(root, { attributes: true, attributeFilter: ["data-intro"] });
+    schedule();
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      if (idle) window.cancelIdleCallback(idle);
+    };
+  }, [active, allowed, fail, failed, image, visited]);
 
   const showCanvas = Boolean(allowed && visited && !failed && image);
   const interactive = showCanvas && ready;
@@ -91,7 +113,8 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
         src="/poorna-cutout-bw.png"
         fill
         priority
-        sizes="(max-width: 767px) min(92vw, 53svh), min(54vw, 76svh, 816px)"
+        fetchPriority="high"
+        sizes="(max-width: 639px) 88vw, (max-width: 1200px) 39vw, 528px"
         onLoad={(event) => setImage(event.currentTarget)}
       />
       {showCanvas && image && (
@@ -100,7 +123,7 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
             <ParticleCanvas
               image={image}
               mobile={mobile}
-              active={visible}
+              active={active}
               motion={motion}
               overscan={overscan}
               input={input}

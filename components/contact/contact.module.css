@@ -9,7 +9,7 @@
 }
 
 .title {
-  font-size: clamp(2.3rem, 16.2vw, 16.5rem);
+  font-size: clamp(3rem, 10vw, 8.5rem);
   line-height: 1.02;
   letter-spacing: -0.035em;
   white-space: nowrap;
@@ -54,7 +54,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem clamp(1rem, 3vw, 2.3rem);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
 .profiles a { display: inline-flex; min-height: 2.75rem; align-items: center; }
@@ -97,5 +97,12 @@
 }
 
 .toast[data-visible="true"] { transform: none; opacity: 1; }
+
+@media (width <= 768px) {
+  .footer {
+    padding-block-end: var(--mobile-bottom-clearance);
+    padding-inline-end: var(--mobile-right-clearance);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { getImageProps } from "next/image";
 import { BufferAttribute, DynamicDrawUsage, MathUtils, Vector2, Vector3, type ShaderMaterial } from "three";
 import { stepRipple } from "./portrait-ripple";
 import { fragmentShader, vertexShader } from "./portrait-shaders";
@@ -52,6 +53,7 @@ function PortraitPoints({ portrait, mobile, motion, overscan, input, onReady, on
     uShockCount: { value: 0 },
     uScanY: { value: -2 },
     uPointScale: { value: 1 },
+    uExposure: { value: 1 },
     uTime: { value: 0 },
     uAssembly: { value: 0 },
     uDissolve: { value: 0 },
@@ -73,7 +75,8 @@ function PortraitPoints({ portrait, mobile, motion, overscan, input, onReady, on
     const pixelsY = size.height / extent;
     uniforms.uScale.value.set(2 / (extent * portrait.aspect), 2 / extent);
     uniforms.uPixels.value.set(pixelsX, pixelsY);
-    uniforms.uPointScale.value = viewport.dpr * MathUtils.clamp(size.height / 700, 0.88, 1.27);
+    uniforms.uPointScale.value = viewport.dpr * MathUtils.clamp(size.height / 700, 0.88, 1.27) * (mobile ? 1.14 : 1);
+    uniforms.uExposure.value = mobile ? 1.08 : 1;
     uniforms.uTime.value += delta;
     if (motion.started && uniforms.uAssembly.value < 1) {
       assemblyStart.current ??= now;
@@ -132,10 +135,10 @@ export default function ParticleCanvas({ active, image, ...props }: ParticleCanv
     async function preparePortrait() {
       try {
         const color = mobile ? undefined : new Image();
-        if (color) color.src = "/poorna-cutout-color.png";
+        if (color) color.src = getImageProps({ src: "/poorna-cutout-color.png", alt: "", width: 384, height: 467 }).props.src;
         const [, decodedColor] = await Promise.all([image.decode(), color?.decode().then(() => color, () => undefined)]);
         if (cancelled) return;
-        const samples = samplePortrait(image, mobile ? 7_200 : 32_000, decodedColor);
+        const samples = samplePortrait(image, mobile ? 4_800 : 28_000, decodedColor);
         if (samples) setPortrait(samples);
         else onFailure();
       } catch {

@@ -40,14 +40,14 @@
 
 .rowCopy h3 {
   font-family: var(--type-display), Impact, sans-serif;
-  font-size: clamp(1.8rem, 3.75vw, 3.65rem);
+  font-size: var(--project-name-size);
   font-weight: 400;
   letter-spacing: -0.018em;
   line-height: 1.08;
   text-transform: uppercase;
 }
 
-.rowCopy p { margin-top: 0.4rem; font-size: clamp(0.875rem, 1.22vw, 1.02rem); line-height: 1.44; }
+.rowCopy p { margin-top: 0.4rem; font-size: 1rem; line-height: 1.44; }
 .number, .tech, .year { font-size: 0.8125rem; line-height: 1.55; }
 .rowCopy p, .number, .tech, .year { color: #a2a2a9; }
 .row:focus-visible :is(p, .number, .tech, .year) { color: #34343a; }
@@ -84,11 +84,11 @@
   .row:hover .arrow { transform: translateX(4px); }
 }
 
-@media (min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (width > 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .floating { display: block; }
 }
 
-@media (width < 768px), (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+@media (width <= 768px), (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
   .row {
     grid-template-columns: minmax(1.05rem, 0.08fr) minmax(0, 1fr) minmax(3rem, 0.37fr) auto;
     grid-template-areas: "number name thumbnail arrow" ". tech year .";
@@ -97,11 +97,20 @@
     min-height: 0;
   }
 
-  .rowCopy h3 { font-size: clamp(1.45rem, 5vw, 2.8rem); }
-  .tech, .year, .number { font-size: 0.6875rem; }
+  .tech, .year, .number { font-size: 0.75rem; }
   .year { justify-self: end; }
   .thumbnail { position: relative; display: block; width: min(100%, 6.5rem); height: auto; aspect-ratio: 8 / 5; justify-self: end; overflow: hidden; border: 1px solid #4a4a50; }
   .arrow svg { width: 16px; height: 16px; }
+}
+
+@media (width <= 768px) {
+  .row {
+    grid-template-areas: "number name name arrow" ". tech thumbnail year";
+    padding-block-end: var(--mobile-bottom-clearance);
+    padding-inline-end: max(0.65rem, var(--mobile-right-clearance));
+  }
+
+  .number, .arrow { align-self: start; }
 }
 
 @media (prefers-reduced-motion: reduce) {

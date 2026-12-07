@@ -5,6 +5,7 @@ import { CustomCursor } from "@/components/custom-cursor";
 import { IntroLoader } from "@/components/intro-loader";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { TwinChat } from "@/components/twin/twin-chat";
+import { siteDescription, siteName, siteTitle, siteUrl } from "@/data/site";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 
@@ -13,7 +14,7 @@ const body = Inter({ subsets: ["latin"], variable: "--type-body" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--type-mono" });
 
 const introStorageKey = "poorna-portfolio:intro-seen";
-const introLimit = 2800;
+const introLimit = 1800;
 const prepareIntro = `(() => {
   try {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || sessionStorage.getItem(${JSON.stringify(introStorageKey)})) return;
@@ -31,8 +32,12 @@ const prepareIntro = `(() => {
 })();`;
 
 export const metadata: Metadata = {
-  title: "Poorna Chandu Moida — AI Engineer & Full-Stack Developer",
-  description: "Portfolio of Poorna Chandu Moida, a Computer Science student in Hyderabad building AI agents, RAG apps and automations.",
+  metadataBase: siteUrl,
+  title: siteTitle,
+  description: siteDescription,
+  alternates: { canonical: "/" },
+  openGraph: { title: siteTitle, description: siteDescription, url: "/", siteName, type: "website", locale: "en_IN" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

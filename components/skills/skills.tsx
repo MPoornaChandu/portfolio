@@ -5,7 +5,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { SectionTitle } from "@/components/section-title";
 import { skillGroups } from "@/data/skills";
-import { JarvisCore } from "./jarvis-core";
+import { SkillsCore } from "./skills-core";
 import styles from "./skills.module.css";
 
 gsap.registerPlugin(useGSAP);
@@ -73,10 +73,7 @@ export function Skills() {
       <div className={`stage-frame ${styles.frame}`}>
         <SectionTitle id="skills-title">Skills</SectionTitle>
         <div className={styles.layout}>
-          <figure className={styles.pinned}>
-            <JarvisCore />
-            <figcaption className={`${styles.caption} font-mono`}>JARVIS CORE</figcaption>
-          </figure>
+          <SkillsCore />
 
           <div ref={groups} className={styles.groups}>
             {skillGroups.map(({ title, id, tags }) => (

@@ -42,15 +42,15 @@ export function Hero() {
       intro.observe(root, { attributes: true, attributeFilter: ["data-intro"] });
       startEntrance();
 
-      const compact = window.matchMedia("(width < 768px), (pointer: coarse)");
+      const compact = window.matchMedia("(max-width: 768px), (pointer: coarse)");
       const scroll = gsap.timeline({
         defaults: { duration: 1, ease: "none" },
         scrollTrigger: { trigger: section.current, start: "top top", end: "bottom top", scrub: true, invalidateOnRefresh: true },
       });
       scroll
-        .to(titleLayer.current, { y: () => (compact.matches ? 42 : 120) }, 0)
-        .to(portraitLayer.current, { y: () => (compact.matches ? 18 : 62) }, 0)
-        .to(document.body, { "--hero-grain-shift": () => (compact.matches ? "-12px" : "-36px") }, 0)
+        .to(titleLayer.current, { y: () => (compact.matches ? 14 : 120) }, 0)
+        .to(portraitLayer.current, { y: () => (compact.matches ? 6 : 62) }, 0)
+        .to(document.body, { "--hero-grain-shift": () => (compact.matches ? "0px" : "-36px") }, 0)
         .to(motion, { dissolve: 1 }, 0);
       return () => {
         intro.disconnect();

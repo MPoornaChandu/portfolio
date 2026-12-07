@@ -20,11 +20,10 @@ export function Work() {
                   className={styles.row}
                   data-project-preview={project.slug}
                   data-cursor="view"
-                  aria-labelledby={`project-${project.slug}`}
                 >
                   <span className={`${styles.number} font-mono`} aria-hidden="true">{project.number}</span>
                   <div className={styles.rowCopy}>
-                    <h3 id={`project-${project.slug}`}>{project.name}</h3>
+                    <h3>{project.name}</h3>
                     <p>{project.oneLiner}</p>
                   </div>
                   <span className={`${styles.tech} font-mono`}>{project.tech.join(" · ")}</span>

@@ -9,33 +9,37 @@
 .frame {
   --hero-inset: clamp(0.65rem, 2.2vw, 2.5rem);
   min-height: 100svh;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(13rem, 1fr) auto auto;
+  grid-template-areas: "location location" "heading portrait" "copy portrait" "footer footer";
+  column-gap: clamp(1rem, 3vw, 4rem);
   align-items: start;
   justify-items: stretch;
   padding: calc(var(--nav-height) + clamp(1.5rem, 5.6svh, 4.5rem)) var(--hero-inset) 0;
 }
 
 .location {
+  grid-area: location;
   z-index: 3;
   overflow: hidden;
   justify-self: start;
   color: var(--ink-dim);
-  font-size: clamp(0.63rem, 1.1vw, 0.8125rem);
+  font-size: clamp(0.75rem, 1.1vw, 0.8125rem);
   font-weight: 500;
   letter-spacing: 0.07em;
 }
 
 .heading {
+  grid-area: heading;
   z-index: 1;
   align-self: center;
   min-width: 0;
-  margin-top: clamp(1rem, 8svh, 5rem);
 }
 
 .title {
   color: var(--ink);
   font-family: var(--type-display), Impact, sans-serif;
-  font-size: clamp(2.5rem, min(17.5vw, 27svh), 20rem);
+  font-size: clamp(3rem, 9vw, 8rem);
   font-weight: 400;
   letter-spacing: -0.027em;
   line-height: 1.06;
@@ -52,12 +56,14 @@
 .titleMask > span { display: block; }
 
 .portraitLayer {
+  grid-area: portrait;
   z-index: 2;
-  position: absolute;
-  right: max(0px, 2%);
-  bottom: 2.5%;
-  width: min(54vw, 76svh, 51rem);
+  position: relative;
+  align-self: center;
+  justify-self: end;
+  width: min(100%, 55svh, 33rem);
   aspect-ratio: 1192 / 1449;
+  clip-path: inset(-16% -16% -16% 0);
   pointer-events: none;
 }
 
@@ -114,6 +120,7 @@
 }
 
 .copy {
+  grid-area: copy;
   z-index: 3;
   position: relative;
   width: min(100%, 26rem);
@@ -125,7 +132,7 @@
 
 .name {
   color: var(--ink);
-  font-size: clamp(1.6rem, 2.65vw, 2.75rem);
+  font-size: clamp(1.375rem, 2.15vw, 2rem);
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 1.15;
@@ -135,7 +142,7 @@
   max-width: 34ch;
   margin-top: 0.57rem;
   color: #b0b0b7;
-  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  font-size: 1rem;
   line-height: 1.5;
   text-wrap: pretty;
 }
@@ -173,6 +180,7 @@
 .primary:hover { background: var(--ink); border-color: var(--ink); }
 
 .footer {
+  grid-area: footer;
   z-index: 3;
   position: relative;
   display: flex;
@@ -203,33 +211,44 @@
   .frame { grid-template-rows: auto minmax(10rem, 1fr) auto auto; }
 }
 
-@media (width < 768px) {
+@media (width <= 768px) {
   .frame {
-    grid-template-rows: auto minmax(16.5rem, 1fr) auto auto;
     padding-top: calc(var(--nav-height) + clamp(1.25rem, 4.5svh, 2.25rem));
   }
 
   .location { letter-spacing: 0; }
 
-  .heading {
-    align-self: start;
-    justify-self: center;
-    margin-top: clamp(1.8rem, 8svh, 4.75rem);
-  }
-
-  .title { font-size: clamp(2.25rem, 17.7vw, 8rem); }
-
-  .portraitLayer {
-    right: -1%;
-    bottom: 25%;
-    width: min(102%, 53svh);
-  }
-
   .copy { padding-top: 0.65rem; }
   .tagline { max-width: 28ch; }
-  .footer { margin-top: clamp(1.15rem, 3.3svh, 1.85rem); }
+  .footer {
+    margin-top: clamp(1.15rem, 3.3svh, 1.85rem);
+    padding-block-end: var(--mobile-bottom-clearance);
+    padding-inline-end: max(0px, calc(var(--mobile-right-clearance) - var(--hero-inset)));
+  }
+}
+
+@media (width < 640px) {
+  .frame {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas: "location" "heading" "portrait" "copy" "footer";
+    row-gap: 0.9rem;
+  }
+
+  .portraitLayer {
+    justify-self: center;
+    width: min(100%, 52svh);
+    clip-path: inset(0 -16% 0 -16%);
+  }
+
+  .location { width: calc(100% + var(--hero-inset)); }
+  .copy { padding-inline-end: max(0px, calc(var(--mobile-right-clearance) - var(--hero-inset))); }
+  .action { min-width: 7rem; padding-inline: 0.6rem; font-size: 0.8125rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .action, .image, .canvas { transition: none; }
+  .image, .heading, .copy { animation: heroFade 220ms ease-out both; }
 }
+
+@keyframes heroFade { from { opacity: 0; } to { opacity: 1; } }

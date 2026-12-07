@@ -9,6 +9,7 @@ import { Monogram } from "@/components/monogram";
 gsap.registerPlugin(useGSAP);
 
 const name = "POORNA CHANDU";
+const playbackRate = 1.6;
 
 export function IntroLoader({ limitMs }: { limitMs: number }) {
   const scope = useRef<HTMLDivElement>(null);
@@ -77,8 +78,8 @@ export function IntroLoader({ limitMs }: { limitMs: number }) {
 
     const elapsed = performance.now() - Number(root.dataset.introStart);
     const deadline = window.setTimeout(finish, Math.max(0, limitMs - elapsed));
-    if (elapsed < timeline.duration() * 1000) {
-      timeline.seek(elapsed / 1000, false).play();
+    if (elapsed * playbackRate < timeline.duration() * 1000) {
+      timeline.timeScale(playbackRate).seek(elapsed * playbackRate / 1000, false).play();
     } else {
       finish();
     }

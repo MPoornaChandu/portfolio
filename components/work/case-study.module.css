@@ -31,15 +31,15 @@
 
 .title {
   width: fit-content;
-  max-width: 16ch;
-  font-size: clamp(3.1rem, 10vw, 10rem);
+  max-width: 100%;
+  font-size: var(--project-name-size);
   letter-spacing: -0.027em;
   line-height: 1.04;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
-.lead { max-width: 53ch; margin-top: 1.15rem; color: #b4b4ba; font-size: clamp(1rem, 1.8vw, 1.33rem); }
+.lead { max-width: 53ch; margin-top: 1.15rem; color: #b4b4ba; font-size: 1rem; }
 
 .imageFrame { position: relative; overflow: hidden; border: 1px solid #37373c; background: var(--bg-2); aspect-ratio: 8 / 5; }
 .imageMask, .imageMask img { width: 100%; height: 100%; }
@@ -53,8 +53,8 @@
 }
 
 .story { display: grid; gap: clamp(2.2rem, 5vw, 4rem); }
-.story h2, .aside h2 { margin-bottom: 1.1rem; color: var(--ink); font-size: clamp(1.8rem, 3.7vw, 3.4rem); line-height: 1.12; }
-.story p, .story li { max-width: 65ch; color: #bfbfc6; font-size: clamp(1rem, 1.5vw, 1.1rem); line-height: 1.65; }
+.story h2, .aside h2 { margin-bottom: 1.1rem; color: var(--ink); font-size: clamp(1.5rem, 3vw, 2.5rem); line-height: 1.12; }
+.story p, .story li { max-width: 65ch; color: #bfbfc6; font-size: 1rem; line-height: 1.65; }
 .story ul { display: grid; gap: 0.9rem; padding-left: 1.2em; list-style: square; }
 .story li::marker { color: var(--volt); }
 
@@ -84,12 +84,15 @@
 .next:hover, .next:focus-visible { background: #fff; color: var(--bg); }
 .nextLabel { display: block; margin-bottom: 0.6rem; color: var(--ink-dim); font-size: 0.8125rem; letter-spacing: 0.075em; text-transform: uppercase; }
 .next:hover .nextLabel, .next:focus-visible .nextLabel { color: #49494d; }
-.nextName { display: block; font-size: clamp(1.75rem, 4.85vw, 4.6rem); line-height: 1.1; }
+.nextName { display: block; font-size: var(--project-name-size); line-height: 1.1; }
 .next svg { flex: none; width: clamp(1.4rem, 3vw, 2.25rem); }
 
-@media (width < 768px) {
+@media (width <= 768px) {
   .details { grid-template-columns: minmax(0, 1fr); }
-  .title { font-size: clamp(2.55rem, 10.5vw, 5.25rem); }
+  .next {
+    padding-block-end: var(--mobile-bottom-clearance);
+    padding-inline-end: var(--mobile-right-clearance);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) { .next { transition: none; } }

@@ -1,8 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { supportsWebGL } from "@/components/webgl-support";
+import { useSceneVisibility } from "@/hooks/use-scene-visibility";
 import type { CorePointer } from "./jarvis-core-canvas";
+import type { CoreVoiceSignal } from "./use-twin-voice";
 import styles from "./skills.module.css";
 
 const CoreCanvas = dynamic(() => import("./jarvis-core-canvas"), { ssr: false });
@@ -32,22 +35,22 @@ function CoreFallback() {
   );
 }
 
-export function JarvisCore() {
+export function JarvisCore({ sound }: { sound: RefObject<CoreVoiceSignal> }) {
   const stage = useRef<HTMLDivElement>(null);
   const pointer = useRef<CorePointer>({ x: 0, y: 0, hovering: false });
-  const [settings, setSettings] = useState({ allowed: false, mobile: false, reduced: false });
-  const [entered, setEntered] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  const [settings, setSettings] = useState({ mobile: false, reduced: true });
+  const { active, visited } = useSceneVisibility(stage);
+  const [allowed, setAllowed] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
   const onFailure = useCallback(() => setFailed(true), []);
 
   useEffect(() => {
-    const compact = matchMedia("(width < 768px), (pointer: coarse)");
+    const compact = matchMedia("(max-width: 768px), (pointer: coarse)");
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => {
-      setSettings({ allowed: "WebGL2RenderingContext" in window, mobile: compact.matches, reduced: motion.matches });
+      setSettings({ mobile: compact.matches, reduced: motion.matches });
     };
     update();
     compact.addEventListener("change", update);
@@ -59,26 +62,9 @@ export function JarvisCore() {
   }, []);
 
   useEffect(() => {
-    const panel = stage.current;
-    if (!panel || typeof IntersectionObserver === "undefined") return;
-
-    let inView = false;
-    function syncPlayback() {
-      setPlaying(inView && !document.hidden);
-    }
-
-    const observer = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-      if (entry.intersectionRatio >= 0.08) setEntered(true);
-      syncPlayback();
-    }, { threshold: [0, 0.08] });
-    observer.observe(panel);
-    document.addEventListener("visibilitychange", syncPlayback);
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", syncPlayback);
-    };
-  }, []);
+    if (active && !settings.reduced) setAllowed(supportsWebGL());
+    if (settings.reduced) setReady(false);
+  }, [active, settings.reduced]);
 
   function move(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "mouse" || settings.reduced || settings.mobile) return;
@@ -99,13 +85,14 @@ export function JarvisCore() {
       ref={stage}
       className={styles.coreStage}
       aria-hidden="true"
-      data-renderer={ready && !failed ? "particles" : "fallback"}
+      data-renderer={!settings.reduced && ready && !failed ? "particles" : "fallback"}
+      data-entered={visited ? "" : undefined}
       onPointerMove={move}
       onPointerLeave={leave}
     >
       <CoreFallback />
-      {settings.allowed && entered && !failed && (
-        <CoreCanvas {...settings} playing={playing} pointer={pointer} onReady={onReady} onFailure={onFailure} />
+      {allowed && !settings.reduced && !failed && (
+        <CoreCanvas mobile={settings.mobile} playing={active} pointer={pointer} sound={sound} onReady={onReady} onFailure={onFailure} />
       )}
     </div>
   );

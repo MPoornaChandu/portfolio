@@ -28,11 +28,12 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
     let media = createTwinMedia(actor, atlas);
     let phase: Phase = "IDLE";
     let sequence: AbortController | undefined;
-    let panelMotion: gsap.core.Tween | undefined;
+    let panelMotion: gsap.core.Animation | undefined;
     let sparks: ReturnType<typeof createTwinSparks>;
     let origin: HTMLElement | null = null;
     let reopen = false;
     let cinematic = false;
+    let preloaded = false;
     let viewport = [innerWidth, innerHeight];
 
     const opening = () => phase === "ACTIVATING" || phase === "ASSEMBLING" || phase === "TAKING_OFF";
@@ -56,20 +57,68 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
       delete overlay.dataset.clip;
     }
 
-    function showPanel(animated: boolean) {
+    const edge = panel.querySelector<SVGSVGElement>("[data-twin-edge]")!;
+    const trace = edge.querySelector("path")!;
+    const transcript = panel.querySelector<HTMLElement>("[data-twin-transcript]")!;
+    const revealTargets = () => panel.querySelectorAll<HTMLElement>("[data-twin-reveal]");
+    const tucked = { scale: .6, opacity: 0, filter: "blur(10px)" };
+
+    function positionPanel() {
+      const bounds = button.getBoundingClientRect();
+      panel.style.setProperty("--panel-right", `${innerWidth - bounds.left + 24}px`);
+      panel.style.setProperty("--panel-bottom", `${innerHeight - bounds.top + 24}px`);
+    }
+
+    function fitTrace() {
+      const left = .5;
+      const top = .5;
+      const right = panel.clientWidth - .5;
+      const bottom = panel.clientHeight - .5;
+      const style = getComputedStyle(panel);
+      const radius = (value: string) => Math.max(0, Math.min(parseFloat(value) - 1, (right - left) / 2, (bottom - top) / 2));
+      const upper = radius(style.borderTopRightRadius);
+      const lower = radius(style.borderBottomRightRadius);
+      trace.setAttribute("d", `M ${right - lower} ${bottom} H ${left + lower}
+        Q ${left} ${bottom} ${left} ${bottom - lower} V ${top + upper}
+        Q ${left} ${top} ${left + upper} ${top} H ${right - upper}
+        Q ${right} ${top} ${right} ${top + upper} V ${bottom - lower}
+        Q ${right} ${bottom} ${right - lower} ${bottom} Z`);
+    }
+
+    function showPanel() {
       if (panel.open) return;
       panelMotion?.kill();
-      const slide = animated && !motion.matches;
-      gsap.set(panel, { xPercent: slide ? 103 : 0, opacity: 1 });
-      panel.toggleAttribute("data-activate", slide);
+      const reduced = motion.matches;
+      positionPanel();
+      gsap.set(panel, reduced ? { opacity: 0 } : tucked);
       panel.show();
       button.setAttribute("aria-expanded", "true");
       panel.querySelector<HTMLElement>("[data-twin-close]")?.focus({ preventScroll: true });
       onPanelOpen();
-      if (slide) {
-        panelMotion = gsap.to(panel, { xPercent: 0, duration: .28, ease: "power3.out", clearProps: "transform" });
-        warmReturn();
+      if (reduced) {
+        panelMotion = gsap.to(panel, { opacity: 1, duration: .2, ease: "none", clearProps: "opacity" });
+        return;
       }
+
+      const bounds = transcript.getBoundingClientRect();
+      const visible = [...revealTargets()].filter((element) => {
+        if (!transcript.contains(element)) return true;
+        const rect = element.getBoundingClientRect();
+        return rect.bottom > bounds.top && rect.top < bounds.bottom;
+      });
+      fitTrace();
+      gsap.set(edge, { opacity: 1 });
+      gsap.set(trace, { attr: { "stroke-dashoffset": 1 } });
+      const entrance = gsap.timeline()
+        .to(panel, { scale: 1, opacity: 1, filter: "blur(0px)", duration: .6, ease: "expo.out", clearProps: "transform,opacity,filter" }, 0)
+        .to(trace, { attr: { "stroke-dashoffset": 0 }, duration: .5, ease: "none" }, .1)
+        .to(edge, { opacity: 0, duration: .18 }, .6);
+      if (visible.length) {
+        gsap.set(visible, { y: 9, opacity: 0 });
+        entrance.to(visible, { y: 0, opacity: 1, duration: .28, stagger: .06, ease: "power2.out", clearProps: "transform,opacity" }, .6);
+      }
+      panelMotion = entrance;
+      if (cinematic) warmReturn();
     }
 
     function dismissPanel(animated: boolean) {
@@ -77,17 +126,26 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
       if (!panel.open) return;
       const close = () => {
         panel.close();
-        delete panel.dataset.activate;
-        gsap.set(panel, { clearProps: "transform,opacity" });
+        gsap.set(panel, { clearProps: "transform,opacity,filter" });
+        gsap.set(edge, { clearProps: "opacity" });
+        gsap.set(revealTargets(), { clearProps: "transform,opacity" });
         button.setAttribute("aria-expanded", "false");
       };
-      if (animated && !motion.matches) panelMotion = gsap.to(panel, { xPercent: 103, duration: .26, ease: "power2.in", onComplete: close });
-      else close();
+      if (!animated) { close(); return; }
+      const reduced = motion.matches;
+      const tween = gsap.to(panel, {
+        ...(reduced ? { opacity: 0 } : tucked),
+        duration: reduced ? .2 : .3,
+        ease: reduced ? "none" : "power3.in",
+        onComplete: close,
+      });
+      panelMotion = tween;
+      return tween.then(() => undefined);
     }
 
     function settleOpen() {
       clearPlayback();
-      showPanel(false);
+      showPanel();
       setPhase("OPEN");
     }
 
@@ -149,10 +207,7 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
           if (name === "assembly") button.setAttribute("data-flight", "");
           const clock = performance.now() / 1000;
           if (name === "takeoff" || name === "landing") sparks?.emit(frame.nozzles, placement.x, placement.y, placement.scale, clock);
-          if (name === "takeoff" && seconds >= .62) {
-            showPanel(true);
-            if (seconds > 1.26) particles.style.opacity = String(Math.max(0, (clip.duration - seconds) / .24));
-          }
+          if (name === "takeoff" && seconds > 1.26) particles.style.opacity = String(Math.max(0, (clip.duration - seconds) / .24));
           if (name === "landing" && seconds >= contactTime && !contacted) {
             contacted = true;
             setPhase("LANDING");
@@ -181,6 +236,7 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
       origin = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : button;
       setPhase("ACTIVATING");
       if (motion.matches || document.hidden) { settleOpen(); return; }
+      preloaded = true;
 
       const { signal } = sequence = new AbortController();
       const activation = gsap.to({}, { duration: .13 });
@@ -211,11 +267,12 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
       if (closing() || phase === "IDLE") return;
       const canReturn = panel.open && cinematic && !motion.matches && !document.hidden;
       clearPlayback();
-      if (!canReturn) { settleClosed(); return; }
+      if (!panel.open) { settleClosed(); return; }
       setPhase("RETURNING");
-      dismissPanel(true);
       const { signal } = sequence = new AbortController();
       try {
+        await within(Promise.resolve(dismissPanel(true)), 1000, signal);
+        if (!canReturn) { settleClosed(); return; }
         const data = await within(media.metadata(), 500, signal);
         const format = await within(media.mode(data), 650, signal);
         signal.throwIfAborted();
@@ -236,12 +293,16 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
     }
 
     function onResize() {
+      if (panel.open) {
+        positionPanel();
+        if (!motion.matches) fitTrace();
+      }
       const [width, height] = viewport;
       if (Math.abs(width - innerWidth) < 12 && Math.abs(height - innerHeight) < 105) return;
       viewport = [innerWidth, innerHeight];
       interrupt();
       const variant = matchMedia("(max-width: 767px), (pointer: coarse)").matches ? "mobile" : "desktop";
-      if (media.variant !== variant) { media.dispose(); media = createTwinMedia(actor, atlas); warm(); }
+      if (media.variant !== variant) { media.dispose(); media = createTwinMedia(actor, atlas); if (preloaded) warm(); }
     }
 
     function onKey(event: KeyboardEvent) {
@@ -251,22 +312,26 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
     }
 
     function onMotion() {
-      if (motion.matches) { interrupt(); cinematic = false; media.dispose(); media = createTwinMedia(actor, atlas); }
-      else warm();
+      if (motion.matches) {
+        if (phase === "OPEN") panelMotion?.progress(1);
+        interrupt();
+        cinematic = false;
+        media.dispose();
+        media = createTwinMedia(actor, atlas);
+      }
+      else if (preloaded) warm();
     }
 
     function onVisibility() {
       if (document.hidden) interrupt();
-      else warm();
+      else if (preloaded) warm();
     }
 
     function closeCancel(event: Event) { event.preventDefault(); void close(); }
 
     const closeButton = panel.querySelector("[data-twin-close]");
     setPhase("IDLE");
-    prewarm.current = warm;
-    const idleSupported = typeof window.requestIdleCallback === "function";
-    const idle = idleSupported ? window.requestIdleCallback(warm, { timeout: 1800 }) : window.setTimeout(warm, 450);
+    prewarm.current = () => { preloaded = true; warm(); };
     closeButton?.addEventListener("click", close);
     panel.addEventListener("cancel", closeCancel);
     window.addEventListener(AI_TWIN_OPEN_EVENT, open);
@@ -282,8 +347,6 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
 
     return () => {
       prewarm.current = () => {};
-      if (idleSupported) window.cancelIdleCallback(idle);
-      else window.clearTimeout(idle);
       clearPlayback();
       dismissPanel(false);
       media.dispose();

@@ -9,6 +9,7 @@ import { ProjectImage } from "@/components/work/project-image";
 import { ProjectLink } from "@/components/work/project-link";
 import styles from "@/components/work/case-study.module.css";
 import { projects, projectPreview } from "@/data/projects";
+import { siteName } from "@/data/site";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -22,7 +23,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const project = projects.find((item) => item.slug === slug);
   if (!project) notFound();
-  return { title: `${project.name} — Poorna Chandu Moida`, description: project.oneLiner };
+  const title = `${project.name} — ${siteName}`;
+  const url = `/work/${project.slug}`;
+  return {
+    title,
+    description: project.oneLiner,
+    alternates: { canonical: url },
+    openGraph: { title, description: project.oneLiner, url, siteName, type: "website", images: [projectPreview(project.slug)] },
+  };
 }
 
 export default async function ProjectPage({ params }: PageProps) {

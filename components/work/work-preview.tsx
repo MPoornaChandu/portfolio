@@ -15,7 +15,7 @@ export function WorkPreview({ children }: { children: ReactNode }) {
     const area = list.current;
     const panel = card.current;
 
-    const pointer = window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+    const pointer = window.matchMedia("(width > 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
     let active = "";
     let frame = 0;
     let mouseX = 0;

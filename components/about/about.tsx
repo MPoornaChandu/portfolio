@@ -41,7 +41,7 @@ export function About() {
         return;
       }
 
-      gsap.fromTo("[data-about-word]", { opacity: 0.15 }, {
+      gsap.to("[data-about-word]", {
         opacity: 1,
         ease: "none",
         duration: 0.12,
@@ -57,7 +57,8 @@ export function About() {
       });
 
       // Match the portrait's vertical padding so the wipe never clips the parallax travel.
-      const travel = () => Number.parseFloat(getComputedStyle(portraitFrame).paddingTop);
+      const compact = matchMedia("(max-width: 768px), (pointer: coarse)");
+      const travel = () => compact.matches ? 3 : Number.parseFloat(getComputedStyle(portraitFrame).paddingTop);
       gsap.fromTo(portraitArt.current, { y: () => -travel() }, {
         y: travel,
         ease: "none",

@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { AdditiveBlending, MathUtils, type Group, type ShaderMaterial } from "three";
 import { SceneBoundary } from "@/components/scene-boundary";
 import { createCoreParticles } from "./jarvis-core-particles";
+import type { CoreVoiceSignal } from "./use-twin-voice";
 import styles from "./skills.module.css";
 
 export type CorePointer = { x: number; y: number; hovering: boolean };
@@ -12,8 +13,8 @@ export type CorePointer = { x: number; y: number; hovering: boolean };
 type CoreProps = {
   mobile: boolean;
   playing: boolean;
-  reduced: boolean;
   pointer: RefObject<CorePointer>;
+  sound: RefObject<CoreVoiceSignal>;
   onReady: () => void;
   onFailure: () => void;
 };
@@ -24,6 +25,9 @@ const vertexShader = /* glsl */ `
   attribute vec4 aOrbit;
 
   uniform float uTime;
+  uniform float uOrbitTime;
+  uniform float uMic;
+  uniform float uSpeech;
   uniform float uAssembly;
   uniform float uHover;
   uniform float uPixelScale;
@@ -57,18 +61,19 @@ const vertexShader = /* glsl */ `
       float heart = 1.0 - smoothstep(0.09, 0.60, radius);
       point.xz = rotate(point.xz, uTime * 0.19);
       point.xy = rotate(point.xy, -uTime * 0.085);
-      point *= 1.0 + 0.018 * sin(uTime * 1.8 + radius * 5.0);
+      point *= 1.0 + 0.018 * sin(uTime * 1.8 + radius * 5.0) + uMic * 0.065;
       float scan = exp(-abs(point.y - sin(uTime * 0.75) * 1.08) * 19.0);
       float glint = smoothstep(0.87, 1.0, seed);
       vColor = mix(vColor, white, max(heart * 0.82, glint * 0.54) + scan * 0.13);
       light *= (0.95 + twinkle * 0.34 + scan * 0.23 + glint * 0.38) * (0.84 + 0.16 * point.z);
+      light *= 1.0 + uMic * 0.22 + uSpeech * 0.58;
     } else if (kind < 2.5) {
-      float angle = position.y + uTime * aOrbit.w;
+      float angle = position.y + uOrbitTime * aOrbit.w;
       float radius = position.x * (1.0 + uHover * 0.066);
       point = vec3(radius * vec2(cos(angle), sin(angle)), position.z);
       point.yz = rotate(point.yz, aOrbit.x);
       point.xz = rotate(point.xz, aOrbit.y);
-      point.xy = rotate(point.xy, aOrbit.z + uTime * aOrbit.w * 0.075);
+      point.xy = rotate(point.xy, aOrbit.z + uOrbitTime * aOrbit.w * 0.075);
       float sweep = pow(0.5 + 0.5 * sin(angle * 2.0 - uTime * 0.98 + aOrbit.z * 3.0), 5.0);
       vColor = mix(vColor, white, sweep * 0.55);
       light *= (0.92 + sweep * 0.52) * (0.87 + 0.10 * point.z);
@@ -85,7 +90,7 @@ const vertexShader = /* glsl */ `
     } else {
       vHalo = 1.0;
       vColor = size > 80.0 ? orange : white;
-      light *= 0.83 + 0.17 * sin(uTime * 1.9 + 1.2) + uHover * 0.27;
+      light *= 0.83 + 0.17 * sin(uTime * 1.9 + 1.2) + uHover * 0.27 + uMic * 0.19 + uSpeech * 0.50;
       size *= 1.0 + 0.063 * sin(uTime * 1.9);
     }
 
@@ -113,14 +118,18 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-function CorePoints({ mobile, playing, reduced, pointer, onReady, onFailure }: CoreProps) {
+function CorePoints({ mobile, playing, pointer, sound, onReady, onFailure }: CoreProps) {
   const renderer = useThree((state) => state.gl);
   const group = useRef<Group>(null);
   const material = useRef<ShaderMaterial>(null);
   const notified = useRef(false);
-  const particles = useMemo(() => createCoreParticles(mobile ? 6_400 : 18_000), [mobile]);
+  const orbitSpeed = useRef(1);
+  const particles = useMemo(() => createCoreParticles(mobile ? 4_200 : 18_000), [mobile]);
   const initialUniforms = useMemo(() => ({
     uTime: { value: 0 },
+    uOrbitTime: { value: 0 },
+    uMic: { value: 0 },
+    uSpeech: { value: 0 },
     uAssembly: { value: 0 },
     uHover: { value: 0 },
     uPixelScale: { value: 1 },
@@ -137,14 +146,18 @@ function CorePoints({ mobile, playing, reduced, pointer, onReady, onFailure }: C
     const uniforms = material.current.uniforms as typeof initialUniforms;
     uniforms.uPixelScale.value = viewport.dpr * MathUtils.clamp(size.height / 470, 0.68, 1.17) * (mobile ? 1.51 : 1.10);
 
-    if (reduced) {
-      uniforms.uTime.value = 0;
-      uniforms.uAssembly.value = 1;
-      uniforms.uHover.value = 0;
-      group.current.rotation.set(0, 0, 0);
-    } else if (playing) {
+    if (playing) {
       const step = Math.min(delta, 0.05);
       uniforms.uTime.value += step;
+      const { phase, readMicLevel, lastSpokenBoundary } = sound.current;
+      orbitSpeed.current = MathUtils.damp(orbitSpeed.current, phase === "thinking" ? 3.4 : 1, 5.5, step);
+      uniforms.uOrbitTime.value += step * orbitSpeed.current;
+      const micLevel = phase === "listening" ? (readMicLevel?.() ?? 0) : 0;
+      uniforms.uMic.value = MathUtils.damp(uniforms.uMic.value, micLevel, 13, step);
+      // Speech synthesis exposes word boundaries but not an audio stream for metering.
+      const accent = Math.exp(-(performance.now() - lastSpokenBoundary) / 115);
+      const speechPulse = phase === "speaking" ? Math.max(accent, 0.16 + 0.19 * Math.sin(uniforms.uTime.value * 13)) : 0;
+      uniforms.uSpeech.value = MathUtils.damp(uniforms.uSpeech.value, speechPulse, 18, step);
       uniforms.uAssembly.value = Math.min(1, uniforms.uAssembly.value + step / 1.48);
       const hovering = !mobile && pointer.current.hovering;
       uniforms.uHover.value = MathUtils.damp(uniforms.uHover.value, Number(hovering), 6.3, step);
@@ -186,7 +199,7 @@ function CorePoints({ mobile, playing, reduced, pointer, onReady, onFailure }: C
 }
 
 export default function JarvisCoreCanvas(props: CoreProps) {
-  const { mobile, playing, reduced, onFailure } = props;
+  const { mobile, playing, onFailure } = props;
 
   return (
     <div className={styles.coreCanvas}>
@@ -194,7 +207,7 @@ export default function JarvisCoreCanvas(props: CoreProps) {
         <Canvas
           camera={{ position: [0, 0, 8.4], fov: 32, near: 0.1, far: 20 }}
           dpr={mobile ? [1, 1.25] : [1, 1.5]}
-          frameloop={reduced ? "demand" : playing ? "always" : "never"}
+          frameloop={playing ? "always" : "never"}
           gl={{ alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" }}
         >
           <CorePoints {...props} />

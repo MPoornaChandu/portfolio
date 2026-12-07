@@ -11,6 +11,7 @@ export const vertexShader = /* glsl */ `
   uniform int uShockCount;
   uniform float uScanY;
   uniform float uPointScale;
+  uniform float uExposure;
   uniform float uTime;
   uniform float uAssembly;
   uniform float uDissolve;
@@ -69,7 +70,7 @@ export const vertexShader = /* glsl */ `
     gl_PointSize = mix(1.0, 3.16, brightness) * (0.82 + seed * 0.32) * uPointScale * (1.0 - 0.32 * scatter);
     gl_PointSize *= 1.0 + depth * 2.0 + scan * 0.28 + afterglow * 0.12;
 
-    float gray = mix(0.29, 1.0, brightness);
+    float gray = min(1.0, mix(0.29, 1.0, brightness) * uExposure);
     float lens = 1.0 - smoothstep(40.0, 55.0, length((point - uLens) * uPixels));
     vColor = mix(vec3(gray), aColor.rgb, lens * aColor.a * settled * (1.0 - flight));
     vColor = mix(vColor, volt, max(tint * settled * 0.83, scan * 0.96));

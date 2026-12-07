@@ -14,7 +14,7 @@ export function CustomCursor() {
     if (!dotElement || !ringElement) return;
 
     const root = document.documentElement;
-    const pointer = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+    const pointer = window.matchMedia("(width > 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
     let frame = 0;
     let x = 0;
     let y = 0;

@@ -25,7 +25,7 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: min(63svh, 34rem);
+  height: min(59svh, 34rem);
   min-height: 16rem;
   isolation: isolate;
   overflow: clip;
@@ -62,6 +62,31 @@
   text-transform: uppercase;
 }
 
+.voice { margin-top: 0.65rem; }
+.voiceControls { display: flex; align-items: center; gap: 0.55rem; }
+.voiceButton {
+  display: grid;
+  width: 2.75rem;
+  aspect-ratio: 1;
+  flex: none;
+  place-items: center;
+  border: 1px solid #4a3930;
+  border-radius: 50%;
+  background: #191412;
+  color: #f1d1ad;
+}
+.voiceButton svg { width: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mic { border-color: #697e34; color: var(--volt); }
+.voiceButton:not(:disabled):hover, .voiceButton:focus-visible { border-color: var(--volt); }
+.mic[aria-pressed="true"] { border-color: var(--volt); background: var(--volt); color: var(--bg); box-shadow: 0 0 14px #c8ff3d30; }
+.voiceButton:disabled { opacity: 0.58; }
+.voiceStatus { margin-left: 0.25rem; color: #d9a57a; font-size: 0.75rem; }
+.voiceCaptions { max-height: clamp(4rem, 12svh, 8rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.voiceCaptions p, .voiceFallback { margin-top: 0.55rem; color: #c4b9b1; font-size: 1rem; line-height: 1.45; overflow-wrap: anywhere; }
+.voiceCaptions .voiceReply { padding-left: 0.65rem; border-left: 1px solid #d58a47; color: var(--ink); }
+.voiceCaptions .voiceNotice { color: #ffd3ab; }
+.voiceFallback button { color: var(--volt); text-decoration: underline; text-underline-offset: 0.15em; }
+
 .group {
   display: flex;
   min-height: clamp(18.75rem, 54svh, 33rem);
@@ -77,7 +102,7 @@
 .group h3 {
   color: var(--ink);
   font-family: var(--type-display), Impact, sans-serif;
-  font-size: clamp(2.15rem, 4.8vw, 5rem);
+  font-size: clamp(1.75rem, 4vw, 3.25rem);
   font-weight: 400;
   line-height: 1.13;
   letter-spacing: -0.012em;
@@ -97,7 +122,7 @@
   border: 1px solid #35353a;
   background: var(--bg-2);
   color: var(--ink);
-  font-size: clamp(0.75rem, 1.08vw, 0.875rem);
+  font-size: clamp(0.75rem, 1.08vw, 0.8125rem);
   transition: transform 220ms ease, border-color 200ms ease;
 }
 
@@ -117,9 +142,13 @@
   .layout { grid-template-columns: minmax(0, 1fr); gap: 1.85rem; }
   .pinned { position: static; }
   .coreStage { height: min(78vw, 25rem); min-height: 13.5rem; }
+  .voiceCaptions { max-height: 10rem; }
   .group { min-height: auto; padding-block: 1.7rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tag, .coreFallback { transition: none; }
+  .coreStage[data-entered] .coreFallback { animation: coreFade .22s ease-out both; }
 }
+
+@keyframes coreFade { from { opacity: 0; } to { opacity: 1; } }
