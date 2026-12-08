@@ -17,8 +17,10 @@ const introStorageKey = "poorna-portfolio:intro-seen";
 const prepareIntro = `(() => {
   try {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    if (motion.matches || sessionStorage.getItem(${JSON.stringify(introStorageKey)})) return;
+    if (motion.matches) return;
     const root = document.documentElement;
+    root.dataset.heroReveal = 'pending';
+    if (sessionStorage.getItem(${JSON.stringify(introStorageKey)})) return;
     const finish = () => {
       clearTimeout(deadline);
       delete root.dataset.intro;

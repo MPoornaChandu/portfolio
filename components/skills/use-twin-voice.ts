@@ -86,21 +86,26 @@ export function useTwinVoice() {
   const request = useRef<AbortController | null>(null);
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const mute = useRef(false);
+  const micWanted = useRef(false);
+  const mounted = useRef(true);
 
   useEffect(() => {
+    mounted.current = true;
     setSupported(Boolean(recognitionClass()) && typeof navigator.mediaDevices?.getUserMedia === "function"
       && typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance === "function");
     try { mute.current = localStorage.getItem(muteKey) === "true"; } catch { /* Storage can be disabled. */ }
     setMuted(mute.current);
 
     return () => {
+      mounted.current = false;
+      micWanted.current = false;
       const current = capture.current;
       capture.current = null;
       if (current) releaseCapture(current, true);
       request.current?.abort();
       if (utterance.current) {
         utterance.current = null;
-        window.speechSynthesis.cancel();
+        try { window.speechSynthesis.cancel(); } catch { /* Ignore speech cancellation errors. */ }
       }
     };
   }, []);
@@ -110,21 +115,36 @@ export function useTwinVoice() {
     setPhase(next);
   }
 
+  function finishCapture(session: Capture, abort = false) {
+    if (capture.current !== session) return;
+    capture.current = null;
+    sound.current.readMicLevel = undefined;
+    releaseCapture(session, abort);
+  }
+
   function stopSpeaking() {
-    if (!utterance.current) return;
+    const wasSpeaking = Boolean(utterance.current) || sound.current.phase === "speaking";
     utterance.current = null;
-    window.speechSynthesis.cancel();
-    changePhase("idle");
+    try { window.speechSynthesis.cancel(); } catch { /* Ignore speech cancellation errors. */ }
+    if (wasSpeaking) changePhase("idle");
+    return wasSpeaking;
   }
 
   function toggleMute() {
     mute.current = !mute.current;
     setMuted(mute.current);
     try { localStorage.setItem(muteKey, String(mute.current)); } catch { /* Keep the session setting. */ }
-    if (mute.current) stopSpeaking();
+    if (mute.current) {
+      const wasSpeaking = stopSpeaking();
+      if (wasSpeaking) {
+        if (micWanted.current) void startListening({ preserveCaptions: true });
+        else changePhase("idle");
+      }
+    }
   }
 
   function speak(answer: string) {
+    if (capture.current) finishCapture(capture.current, true);
     const synthesis = window.speechSynthesis;
     const speech = new SpeechSynthesisUtterance(answer);
     const voice = englishVoice(synthesis);
@@ -132,11 +152,14 @@ export function useTwinVoice() {
     speech.lang = voice?.lang ?? "en-IN";
     speech.rate = 1;
     utterance.current = speech;
+    changePhase("speaking");
 
     function finish() {
       if (utterance.current !== speech) return;
       utterance.current = null;
-      changePhase("idle");
+      if (!mounted.current) return;
+      if (micWanted.current) void startListening({ preserveCaptions: true });
+      else changePhase("idle");
     }
     speech.onstart = () => {
       if (utterance.current !== speech) return;
@@ -162,6 +185,7 @@ export function useTwinVoice() {
 
   async function ask(question: string) {
     if (question.length > maxTwinQuestionLength) {
+      micWanted.current = false;
       setNotice("Keep your question to 500 characters or fewer.");
       changePhase("idle");
       return;
@@ -172,12 +196,14 @@ export function useTwinVoice() {
     changePhase("thinking");
     try {
       const answer = (await requestTwin(question, controller.signal)).trim();
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || !mounted.current) return;
       setReply(answer);
-      changePhase("idle");
       if (answer && !mute.current) speak(answer);
+      else if (micWanted.current) void startListening({ preserveCaptions: true });
+      else changePhase("idle");
     } catch (error) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || !mounted.current) return;
+      micWanted.current = false;
       setNotice(twinErrorMessage(error));
       changePhase("idle");
     } finally {
@@ -185,32 +211,20 @@ export function useTwinVoice() {
     }
   }
 
-  function finishCapture(session: Capture, abort = false) {
-    if (capture.current !== session) return;
-    capture.current = null;
-    sound.current.readMicLevel = undefined;
-    releaseCapture(session, abort);
-  }
-
-  async function talk() {
-    if (request.current) return;
-    const previous = capture.current;
-    if (previous) {
-      if (previous.started) {
-        try { previous.recognition.stop(); return; } catch { /* Release a stopped recognizer. */ }
-      }
-      finishCapture(previous, true);
-      changePhase("idle");
+  async function startListening(options?: { preserveCaptions?: boolean }) {
+    if (!mounted.current || capture.current || request.current || utterance.current || !micWanted.current) return;
+    const BrowserRecognition = recognitionClass();
+    if (!BrowserRecognition) {
+      micWanted.current = false;
       return;
     }
 
-    const BrowserRecognition = recognitionClass();
-    if (!BrowserRecognition) return;
-    stopSpeaking();
     window.speechSynthesis.getVoices();
-    setNotice("");
-    setTranscript("");
-    setReply("");
+    if (!options?.preserveCaptions) {
+      setNotice("");
+      setTranscript("");
+      setReply("");
+    }
     const recognition = new BrowserRecognition();
     const session: Capture = { recognition, started: false, final: "" };
     capture.current = session;
@@ -218,18 +232,31 @@ export function useTwinVoice() {
     recognition.lang = "en-IN";
     recognition.interimResults = true;
     recognition.continuous = false;
+    let clearedPrevious = Boolean(!options?.preserveCaptions);
     recognition.onresult = ({ results }) => {
+      if (!clearedPrevious) {
+        clearedPrevious = true;
+        setNotice("");
+        setReply("");
+      }
       const phrases = Array.from(results);
       session.final = phrases.filter((phrase) => phrase.isFinal).map((phrase) => phrase[0].transcript.trim()).join(" ").trim();
       setTranscript(phrases.map((phrase) => phrase[0].transcript.trim()).join(" "));
     };
     recognition.onend = () => {
       finishCapture(session);
-      if (session.final) { setTranscript(session.final); void ask(session.final); }
-      else { setNotice(noSpeech); changePhase("idle"); }
+      if (session.final) {
+        setTranscript(session.final);
+        void ask(session.final);
+      } else {
+        micWanted.current = false;
+        setNotice(noSpeech);
+        changePhase("idle");
+      }
     };
     recognition.onerror = ({ error }) => {
       finishCapture(session, true);
+      micWanted.current = false;
       if (error === "not-allowed" || error === "service-not-allowed") setNotice(permissionDenied);
       else if (error === "no-speech") setNotice(noSpeech);
       else setNotice("Speech recognition is unavailable. Try again or use the chat.");
@@ -244,8 +271,9 @@ export function useTwinVoice() {
         }
       } catch { /* The microphone can still be used without the visual meter. */ }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (capture.current !== session) {
+      if (capture.current !== session || !micWanted.current) {
         stream.getTracks().forEach((track) => track.stop());
+        if (capture.current === session) finishCapture(session, true);
         return;
       }
       session.stream = stream;
@@ -262,12 +290,27 @@ export function useTwinVoice() {
     } catch (error) {
       if (capture.current !== session) return;
       finishCapture(session, true);
+      micWanted.current = false;
       const name = error instanceof DOMException ? error.name : "";
       if (name === "NotAllowedError" || name === "SecurityError") setNotice(permissionDenied);
       else if (name === "NotFoundError" || name === "NotReadableError") setNotice("The microphone is unavailable. Check your input device or use the chat.");
       else setNotice("Couldn’t start voice mode. Please try again or use the chat.");
       changePhase("idle");
     }
+  }
+
+  async function talk() {
+    if (request.current) return;
+    if (capture.current) {
+      micWanted.current = false;
+      finishCapture(capture.current, true);
+      changePhase("idle");
+      return;
+    }
+
+    stopSpeaking();
+    micWanted.current = true;
+    await startListening();
   }
 
   return { supported, phase, muted, transcript, reply, notice, sound, talk, toggleMute };

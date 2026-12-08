@@ -40,6 +40,7 @@
   display: block;
   width: min(88%, 27rem, 60svh);
   max-height: 96%;
+  opacity: 0;
   transition: opacity 220ms ease;
 }
 
@@ -49,10 +50,13 @@
   left: 50%;
   width: min(100%, 34rem);
   transform: translateX(-50%);
+  opacity: 0;
   pointer-events: none;
+  transition: opacity 220ms ease;
 }
 
-.coreStage[data-renderer="particles"] .coreFallback { opacity: 0; }
+.coreStage[data-renderer="particles"] .coreCanvas { opacity: 1; }
+.coreStage[data-renderer="fallback"] .coreFallback { opacity: 1; }
 
 .caption {
   margin-top: 0.7rem;
@@ -65,6 +69,7 @@
 .voice { margin-top: 0.65rem; }
 .voiceControls { display: flex; align-items: center; gap: 0.55rem; }
 .voiceButton {
+  position: relative;
   display: grid;
   width: 2.75rem;
   aspect-ratio: 1;
@@ -74,11 +79,76 @@
   border-radius: 50%;
   background: #191412;
   color: #f1d1ad;
+  transition: border-color 180ms ease, background-color 220ms ease, color 220ms ease, box-shadow 220ms ease;
 }
-.voiceButton svg { width: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.mic { border-color: #697e34; color: var(--volt); }
+.voiceButton svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.speakerWaves {
+  transform-origin: 14px 12px;
+  transition: opacity 220ms ease, transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+.muteButton[aria-pressed="true"] .speakerWaves {
+  opacity: 0;
+  transform: scale(0.72) rotate(-12deg);
+}
+.strikeHalo, .strikeLine {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: stroke-dashoffset 220ms cubic-bezier(.22, 1, .36, 1), opacity 80ms ease 140ms, stroke 220ms ease;
+}
+.strikeHalo {
+  stroke: #191412;
+  stroke-width: 3.6;
+}
+.mic[aria-pressed="false"] .strikeHalo,
+.mic[aria-pressed="false"] .strikeLine,
+.muteButton[aria-pressed="true"] .strikeHalo,
+.muteButton[aria-pressed="true"] .strikeLine {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition: stroke-dashoffset 220ms cubic-bezier(.22, 1, .36, 1), opacity 60ms ease, stroke 220ms ease;
+}
+.mic[aria-pressed="true"] .strikeHalo { stroke: var(--volt); }
+.voiceButton[data-bounce="a"] svg { animation: voiceBounceA 220ms cubic-bezier(.22, 1, .36, 1); }
+.voiceButton[data-bounce="b"] svg { animation: voiceBounceB 220ms cubic-bezier(.22, 1, .36, 1); }
+.micListeningRing, .mutePulse {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--volt);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.micListeningRing { animation: micPulseRing 1.8s cubic-bezier(.22, 1, .36, 1) infinite; }
+.mutePulse { animation: muteVoltPulse 360ms ease-out forwards; }
+@keyframes voiceBounceA {
+  0% { transform: scale(0.84); }
+  55% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+@keyframes voiceBounceB {
+  0% { transform: scale(0.84); }
+  55% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+@keyframes micPulseRing {
+  0% { opacity: 0.72; transform: scale(1); }
+  75%, 100% { opacity: 0; transform: scale(1.42); }
+}
+@keyframes muteVoltPulse {
+  0% { opacity: 0.9; box-shadow: 0 0 0 0 rgb(200 255 61 / 0.55), 0 0 12px rgb(200 255 61 / 0.35); transform: scale(1); }
+  100% { opacity: 0; box-shadow: 0 0 0 7px rgb(200 255 61 / 0), 0 0 0 rgb(200 255 61 / 0); transform: scale(1.12); }
+}
 .voiceButton:not(:disabled):hover, .voiceButton:focus-visible { border-color: var(--volt); }
-.mic[aria-pressed="true"] { border-color: var(--volt); background: var(--volt); color: var(--bg); box-shadow: 0 0 14px #c8ff3d30; }
+.mic[aria-pressed="true"] { border-color: var(--volt); background: var(--volt); color: var(--bg); box-shadow: 0 0 16px rgb(200 255 61 / 0.42); }
 .voiceButton:disabled { opacity: 0.58; }
 .voiceStatus { margin-left: 0.25rem; color: #d9a57a; font-size: 0.75rem; }
 .voiceCaptions { max-height: clamp(4rem, 12svh, 8rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
@@ -147,8 +217,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tag, .coreFallback { transition: none; }
-  .coreStage[data-entered] .coreFallback { animation: coreFade .22s ease-out both; }
+  .tag, .coreFallback, .coreCanvas, .voiceButton, .speakerWaves, .strikeHalo, .strikeLine { transition: none; }
+  .voiceButton[data-bounce] svg, .micListeningRing, .mutePulse { animation: none; }
+  .mutePulse { display: none; }
+  .micListeningRing { opacity: 0.45; }
+  .coreStage[data-renderer="particles"] .coreCanvas,
+  .coreStage[data-renderer="fallback"] .coreFallback { animation: coreFade .22s ease-out both; }
 }
 
 @keyframes coreFade { from { opacity: 0; } to { opacity: 1; } }

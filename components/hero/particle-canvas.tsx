@@ -20,6 +20,7 @@ export type PortraitInput = {
 type ParticleCanvasProps = {
   image: HTMLImageElement;
   mobile: boolean;
+  reduced: boolean;
   active: boolean;
   motion: PortraitMotion;
   overscan: number;
@@ -29,10 +30,12 @@ type ParticleCanvasProps = {
 };
 
 type Portrait = NonNullable<ReturnType<typeof samplePortrait>>;
-type PointProps = Omit<ParticleCanvasProps, "active" | "image"> & { portrait: Portrait };
+type PointProps = Omit<ParticleCanvasProps, "image"> & { portrait: Portrait };
 
-function PortraitPoints({ portrait, mobile, motion, overscan, input, onReady, onFailure }: PointProps) {
+function PortraitPoints({ portrait, mobile, reduced, active, motion, overscan, input, onReady, onFailure }: PointProps) {
   const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
+  const size = useThree((state) => state.size);
   const material = useRef<ShaderMaterial>(null);
   const firstFrame = useRef(true);
   const assemblyStart = useRef<number | null>(null);
@@ -65,6 +68,10 @@ function PortraitPoints({ portrait, mobile, motion, overscan, input, onReady, on
     return () => canvas.removeEventListener("webglcontextlost", onFailure);
   }, [gl, onFailure]);
 
+  useEffect(() => {
+    if (reduced && active) invalidate();
+  }, [active, invalidate, reduced, size.height, size.width]);
+
   useFrame(({ size, viewport }, elapsed) => {
     if (!material.current || !size.width || !size.height) return;
     const uniforms = material.current.uniforms as typeof initialUniforms;
@@ -77,33 +84,43 @@ function PortraitPoints({ portrait, mobile, motion, overscan, input, onReady, on
     uniforms.uPixels.value.set(pixelsX, pixelsY);
     uniforms.uPointScale.value = viewport.dpr * MathUtils.clamp(size.height / 700, 0.88, 1.27) * (mobile ? 1.14 : 1);
     uniforms.uExposure.value = mobile ? 1.08 : 1;
-    uniforms.uTime.value += delta;
-    if (motion.started && uniforms.uAssembly.value < 1) {
-      assemblyStart.current ??= now;
-      uniforms.uAssembly.value = Math.min(1, (now - assemblyStart.current) / 1450);
-    }
-    uniforms.uDissolve.value = motion.dissolve;
 
-    const { hover, shocks } = input.current;
-    const lens = !mobile && hover;
-    const lensX = lens ? (lens.x - 0.5) * portrait.aspect : 4;
-    const lensY = lens ? 0.5 - lens.y : 4;
-    uniforms.uLens.value.set(lensX, lensY);
-    if (lens || rippling.current) {
-      rippling.current = stepRipple(portrait.positions, portrait.scatter, ripple.offsets, ripple.velocities, lensX, lensY, pixelsX, pixelsY, delta);
-    }
+    if (reduced) {
+      uniforms.uTime.value = 0;
+      uniforms.uAssembly.value = 1;
+      uniforms.uDissolve.value = 0;
+      uniforms.uScanY.value = -2;
+      uniforms.uLens.value.set(4, 4);
+      uniforms.uShockCount.value = 0;
+    } else {
+      uniforms.uTime.value += delta;
+      if (motion.started && uniforms.uAssembly.value < 1) {
+        assemblyStart.current ??= now;
+        uniforms.uAssembly.value = Math.min(1, (now - assemblyStart.current) / 1450);
+      }
+      uniforms.uDissolve.value = motion.dissolve;
 
-    while (shocks.length && now - shocks[0].time >= 1400) shocks.shift();
-    uniforms.uShockCount.value = shocks.length;
-    for (let i = 0; i < shocks.length; i++) {
-      const shock = shocks[i];
-      uniforms.uShocks.value[i].set((shock.x - 0.5) * portrait.aspect, 0.5 - shock.y, (now - shock.time) / 1000);
-    }
+      const { hover, shocks } = input.current;
+      const lens = !mobile && hover;
+      const lensX = lens ? (lens.x - 0.5) * portrait.aspect : 4;
+      const lensY = lens ? 0.5 - lens.y : 4;
+      uniforms.uLens.value.set(lensX, lensY);
+      if (lens || rippling.current) {
+        rippling.current = stepRipple(portrait.positions, portrait.scatter, ripple.offsets, ripple.velocities, lensX, lensY, pixelsX, pixelsY, delta);
+      }
 
-    if (lens || shocks.length || uniforms.uAssembly.value < 1 || motion.dissolve > 0.25) idleTime.current = 0;
-    else idleTime.current += delta;
-    const scan = idleTime.current % 6 - 4.8;
-    uniforms.uScanY.value = scan < 0 ? -2 : 0.5 - scan / 1.2;
+      while (shocks.length && now - shocks[0].time >= 1400) shocks.shift();
+      uniforms.uShockCount.value = shocks.length;
+      for (let i = 0; i < shocks.length; i++) {
+        const shock = shocks[i];
+        uniforms.uShocks.value[i].set((shock.x - 0.5) * portrait.aspect, 0.5 - shock.y, (now - shock.time) / 1000);
+      }
+
+      if (lens || shocks.length || uniforms.uAssembly.value < 1 || motion.dissolve > 0.25) idleTime.current = 0;
+      else idleTime.current += delta;
+      const scan = idleTime.current % 6 - 4.8;
+      uniforms.uScanY.value = scan < 0 ? -2 : 0.5 - scan / 1.2;
+    }
 
     if (firstFrame.current) {
       firstFrame.current = false;
@@ -155,12 +172,12 @@ export default function ParticleCanvas({ active, image, ...props }: ParticleCanv
   return (
     <Canvas
       aria-hidden="true"
-      frameloop={active ? "always" : "never"}
+      frameloop={active ? (props.reduced ? "demand" : "always") : "never"}
       dpr={props.mobile ? [1, 1.25] : [1, 1.55]}
       gl={{ alpha: true, antialias: false, depth: false, stencil: false, powerPreference: props.mobile ? "low-power" : "high-performance" }}
       fallback={null}
     >
-      <PortraitPoints portrait={portrait} {...props} />
+      <PortraitPoints portrait={portrait} active={active} {...props} />
     </Canvas>
   );
 }

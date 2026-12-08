@@ -26,7 +26,7 @@ export function Hero() {
     media.add("(prefers-reduced-motion: no-preference)", () => {
       const entrance = gsap.timeline({ paused: true });
       const words = gsap.utils.toArray<HTMLElement>("[data-hero-reveal]", section.current);
-      gsap.set(words, { yPercent: 108 });
+      gsap.set(words, { yPercent: 120 });
       entrance
         .to(words.slice(0, 3), { yPercent: 0, duration: 0.79, stagger: 0.095, ease: "power4.out", clearProps: "transform" })
         .to(words.slice(3), { yPercent: 0, duration: 0.62, stagger: 0.062, ease: "power3.out", clearProps: "transform" }, 0.3);
@@ -35,6 +35,8 @@ export function Hero() {
       function startEntrance() {
         if (root.hasAttribute("data-intro")) return;
         intro.disconnect();
+        gsap.set(words, { yPercent: 120 });
+        delete root.dataset.heroReveal;
         motion.started = true;
         entrance.play();
       }

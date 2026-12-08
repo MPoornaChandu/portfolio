@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { openTwin } from "@/components/twin/open-twin";
 import { JarvisCore } from "./jarvis-core";
 import { useTwinVoice } from "./use-twin-voice";
@@ -9,6 +10,11 @@ const status = { idle: "", listening: "Listening…", thinking: "Thinking…", s
 
 export function SkillsCore() {
   const { supported, phase, muted, transcript, reply, notice, sound, talk, toggleMute } = useTwinVoice();
+  const [micBounce, setMicBounce] = useState(0);
+  const [muteBounce, setMuteBounce] = useState(0);
+  const micOn = phase === "listening";
+  const micLabel = micOn ? "Turn off microphone" : "Turn on microphone";
+  const muteLabel = muted ? "Unmute AI twin voice" : "Mute AI twin voice";
 
   return (
     <div className={styles.pinned} data-voice-state={phase}>
@@ -25,22 +31,43 @@ export function SkillsCore() {
             <button
               type="button"
               className={`${styles.voiceButton} ${styles.mic}`}
-              title="Talk to my AI twin"
-              aria-label={phase === "listening" ? "Stop listening" : "Talk to my AI twin"}
-              aria-pressed={phase === "listening"}
+              title={micLabel}
+              aria-label={micLabel}
+              aria-pressed={micOn}
+              data-bounce={micBounce > 0 ? (micBounce % 2 ? "a" : "b") : undefined}
               disabled={phase === "thinking"}
-              onClick={() => { void talk(); }}
+              onClick={() => {
+                setMicBounce((id) => id + 1);
+                void talk();
+              }}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="9" y="3" width="6" height="12" rx="3" />
                 <path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6" />
+                <path className={styles.strikeHalo} pathLength={1} d="M4 4 20 20" />
+                <path className={styles.strikeLine} pathLength={1} d="M4 4 20 20" />
               </svg>
+              {micOn && <span className={styles.micListeningRing} aria-hidden="true" />}
             </button>
-            <button type="button" className={styles.voiceButton} title={muted ? "Unmute voice" : "Mute voice"} aria-label="Mute AI twin voice" aria-pressed={muted} onClick={toggleMute}>
+            <button
+              type="button"
+              className={`${styles.voiceButton} ${styles.muteButton}`}
+              title={muteLabel}
+              aria-label={muteLabel}
+              aria-pressed={muted}
+              data-bounce={muteBounce > 0 ? (muteBounce % 2 ? "a" : "b") : undefined}
+              onClick={() => {
+                setMuteBounce((id) => id + 1);
+                toggleMute();
+              }}
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 9v6h4l5 4V5L7 9H3Z" />
-                {muted ? <path d="m16 9 5 6m0-6-5 6" /> : <path d="M16 8a5.6 5.6 0 0 1 0 8m3-11a9.5 9.5 0 0 1 0 14" />}
+                <path className={styles.speakerWaves} d="M16 8a5.6 5.6 0 0 1 0 8m3-11a9.5 9.5 0 0 1 0 14" />
+                <path className={styles.strikeHalo} pathLength={1} d="M4 4 20 20" />
+                <path className={styles.strikeLine} pathLength={1} d="M4 4 20 20" />
               </svg>
+              {muteBounce > 0 && <span key={muteBounce} className={styles.mutePulse} aria-hidden="true" />}
             </button>
             <span className={`${styles.voiceStatus} font-mono`} role="status">{status[phase]}</span>
           </div>

@@ -76,6 +76,8 @@
 .image {
   object-fit: contain;
   mask-image: linear-gradient(#000 58%, rgb(0 0 0 / 0.82) 76%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
   transition: opacity 320ms ease;
 }
 
@@ -86,7 +88,7 @@
 }
 
 .portrait[data-renderer="particles"] .canvas { opacity: 1; }
-.portrait[data-renderer="particles"] .image { opacity: 0; }
+.portrait[data-renderer="fallback"] .image { opacity: 1; }
 
 .portraitControl {
   position: absolute;
@@ -128,7 +130,11 @@
   justify-self: start;
 }
 
-.copyMask { overflow: hidden; }
+.copyMask {
+  overflow: hidden;
+  padding-bottom: 0.14em;
+}
+.copyMask + .copyMask { margin-top: 0.43rem; }
 
 .name {
   color: var(--ink);
@@ -140,7 +146,6 @@
 
 .tagline {
   max-width: 34ch;
-  margin-top: 0.57rem;
   color: #b0b0b7;
   font-size: 1rem;
   line-height: 1.5;
@@ -246,9 +251,19 @@
   .action { min-width: 7rem; padding-inline: 0.6rem; font-size: 0.8125rem; }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  :global(html[data-hero-reveal="pending"]) .hero [data-hero-reveal] {
+    visibility: hidden;
+    transform: translateY(120%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .action, .image, .canvas { transition: none; }
-  .image, .heading, .copy { animation: heroFade 220ms ease-out both; }
+  .portrait[data-renderer="fallback"] .image,
+  .portrait[data-renderer="particles"] .canvas,
+  .heading,
+  .copy { animation: heroFade 220ms ease-out both; }
 }
 
 @keyframes heroFade { from { opacity: 0; } to { opacity: 1; } }

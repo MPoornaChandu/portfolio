@@ -12,6 +12,7 @@ export type CorePointer = { x: number; y: number; hovering: boolean };
 
 type CoreProps = {
   mobile: boolean;
+  reduced: boolean;
   playing: boolean;
   pointer: RefObject<CorePointer>;
   sound: RefObject<CoreVoiceSignal>;
@@ -118,8 +119,10 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-function CorePoints({ mobile, playing, pointer, sound, onReady, onFailure }: CoreProps) {
+function CorePoints({ mobile, reduced, playing, pointer, sound, onReady, onFailure }: CoreProps) {
   const renderer = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
+  const size = useThree((state) => state.size);
   const group = useRef<Group>(null);
   const material = useRef<ShaderMaterial>(null);
   const notified = useRef(false);
@@ -141,12 +144,24 @@ function CorePoints({ mobile, playing, pointer, sound, onReady, onFailure }: Cor
     return () => canvas.removeEventListener("webglcontextlost", onFailure);
   }, [onFailure, renderer]);
 
+  useEffect(() => {
+    if (reduced && playing) invalidate();
+  }, [invalidate, playing, reduced, size.height, size.width]);
+
   useFrame(({ size, viewport }, delta) => {
     if (!material.current || !group.current) return;
     const uniforms = material.current.uniforms as typeof initialUniforms;
     uniforms.uPixelScale.value = viewport.dpr * MathUtils.clamp(size.height / 470, 0.68, 1.17) * (mobile ? 1.51 : 1.10);
 
-    if (playing) {
+    if (reduced) {
+      uniforms.uTime.value = 0;
+      uniforms.uOrbitTime.value = 0;
+      uniforms.uMic.value = 0;
+      uniforms.uSpeech.value = 0;
+      uniforms.uAssembly.value = 1;
+      uniforms.uHover.value = 0;
+      group.current.rotation.set(0, 0, 0);
+    } else if (playing) {
       const step = Math.min(delta, 0.05);
       uniforms.uTime.value += step;
       const { phase, readMicLevel, lastSpokenBoundary } = sound.current;
@@ -199,7 +214,7 @@ function CorePoints({ mobile, playing, pointer, sound, onReady, onFailure }: Cor
 }
 
 export default function JarvisCoreCanvas(props: CoreProps) {
-  const { mobile, playing, onFailure } = props;
+  const { mobile, reduced, playing, onFailure } = props;
 
   return (
     <div className={styles.coreCanvas}>
@@ -207,7 +222,7 @@ export default function JarvisCoreCanvas(props: CoreProps) {
         <Canvas
           camera={{ position: [0, 0, 8.4], fov: 32, near: 0.1, far: 20 }}
           dpr={mobile ? [1, 1.25] : [1, 1.5]}
-          frameloop={playing ? "always" : "never"}
+          frameloop={playing ? (reduced ? "demand" : "always") : "never"}
           gl={{ alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" }}
         >
           <CorePoints {...props} />

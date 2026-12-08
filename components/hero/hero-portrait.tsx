@@ -18,25 +18,32 @@ function portraitPoint({ currentTarget, clientX, clientY }: MouseEvent<HTMLButto
 }
 
 export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | null>; motion: PortraitMotion }) {
+  const imgRef = useRef<HTMLImageElement>(null);
   const [image, setImage] = useState<HTMLImageElement>();
-  const [allowed, setAllowed] = useState(false);
+  const [reduced, setReduced] = useState(false);
   const [mobile, setMobile] = useState(false);
   const { active } = useSceneVisibility(hero);
-  const [visited, setVisited] = useState(false);
+  const [webglReady, setWebglReady] = useState<boolean | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const input = useRef<PortraitInput>({ hover: null, shocks: [], lastShock: -Infinity });
   const lens = useRef<HTMLSpanElement>(null);
-  const fail = useCallback(() => setFailed(true), []);
+  const fail = useCallback(() => {
+    setFailed(true);
+    setReady(false);
+  }, []);
+
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el?.complete && el.naturalWidth > 0) setImage(el);
+  }, []);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const compact = window.matchMedia("(max-width: 768px), (pointer: coarse)");
     const update = () => {
-      const canAnimate = !reduce.matches && "WebGL2RenderingContext" in window;
-      setAllowed(canAnimate);
+      setReduced(reduce.matches);
       setMobile(compact.matches);
-      if (!canAnimate) setReady(false);
     };
 
     update();
@@ -49,37 +56,17 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
   }, []);
 
   useEffect(() => {
-    if (!active || !allowed || visited || failed || !image) return;
-    const root = document.documentElement;
-    let timer = 0;
-    let idle = 0;
-
-    function load() {
-      if (supportsWebGL()) setVisited(true);
-      else fail();
+    if (!active || failed || webglReady !== null) return;
+    if ("WebGL2RenderingContext" in window && supportsWebGL()) setWebglReady(true);
+    else {
+      setWebglReady(false);
+      fail();
     }
+  }, [active, fail, failed, webglReady]);
 
-    const observer = new MutationObserver(schedule);
-    function schedule() {
-      if (root.hasAttribute("data-intro")) return;
-      observer.disconnect();
-      timer = window.setTimeout(() => {
-        if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(load, { timeout: 750 });
-        else load();
-      }, 260);
-    }
-
-    observer.observe(root, { attributes: true, attributeFilter: ["data-intro"] });
-    schedule();
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(timer);
-      if (idle) window.cancelIdleCallback(idle);
-    };
-  }, [active, allowed, fail, failed, image, visited]);
-
-  const showCanvas = Boolean(allowed && visited && !failed && image);
-  const interactive = showCanvas && ready;
+  const showCanvas = Boolean(webglReady && !failed && image);
+  const renderer = failed ? "fallback" : showCanvas && ready ? "particles" : "pending";
+  const interactive = showCanvas && ready && !reduced;
 
   function move(event: PointerEvent<HTMLButtonElement>) {
     if (mobile || event.pointerType !== "mouse") return;
@@ -106,8 +93,9 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
   }
 
   return (
-    <div className={styles.portrait} data-renderer={interactive ? "particles" : "image"}>
+    <div className={styles.portrait} data-renderer={renderer}>
       <Image
+        ref={imgRef}
         alt="Black-and-white portrait of Poorna Chandu Moida"
         className={styles.image}
         src="/poorna-cutout-bw.png"
@@ -116,6 +104,7 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
         fetchPriority="high"
         sizes="(max-width: 639px) 88vw, (max-width: 1200px) 39vw, 528px"
         onLoad={(event) => setImage(event.currentTarget)}
+        onError={fail}
       />
       {showCanvas && image && (
         <div aria-hidden="true" className={styles.canvas} style={{ inset: `${-100 * overscan}%` }}>
@@ -123,6 +112,7 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
             <ParticleCanvas
               image={image}
               mobile={mobile}
+              reduced={reduced}
               active={active}
               motion={motion}
               overscan={overscan}

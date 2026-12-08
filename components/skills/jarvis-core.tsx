@@ -38,13 +38,16 @@ function CoreFallback() {
 export function JarvisCore({ sound }: { sound: RefObject<CoreVoiceSignal> }) {
   const stage = useRef<HTMLDivElement>(null);
   const pointer = useRef<CorePointer>({ x: 0, y: 0, hovering: false });
-  const [settings, setSettings] = useState({ mobile: false, reduced: true });
+  const [settings, setSettings] = useState({ mobile: false, reduced: false });
   const { active, visited } = useSceneVisibility(stage);
-  const [allowed, setAllowed] = useState(false);
+  const [webglReady, setWebglReady] = useState<boolean | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
-  const onFailure = useCallback(() => setFailed(true), []);
+  const onFailure = useCallback(() => {
+    setFailed(true);
+    setReady(false);
+  }, []);
 
   useEffect(() => {
     const compact = matchMedia("(max-width: 768px), (pointer: coarse)");
@@ -62,9 +65,13 @@ export function JarvisCore({ sound }: { sound: RefObject<CoreVoiceSignal> }) {
   }, []);
 
   useEffect(() => {
-    if (active && !settings.reduced) setAllowed(supportsWebGL());
-    if (settings.reduced) setReady(false);
-  }, [active, settings.reduced]);
+    if ((!visited && !active) || failed || webglReady !== null) return;
+    if ("WebGL2RenderingContext" in window && supportsWebGL()) setWebglReady(true);
+    else {
+      setWebglReady(false);
+      onFailure();
+    }
+  }, [active, failed, onFailure, visited, webglReady]);
 
   function move(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "mouse" || settings.reduced || settings.mobile) return;
@@ -80,19 +87,30 @@ export function JarvisCore({ sound }: { sound: RefObject<CoreVoiceSignal> }) {
     pointer.current.hovering = false;
   }
 
+  const showCanvas = Boolean(webglReady && !failed);
+  const renderer = failed ? "fallback" : showCanvas && ready ? "particles" : "pending";
+
   return (
     <div
       ref={stage}
       className={styles.coreStage}
       aria-hidden="true"
-      data-renderer={!settings.reduced && ready && !failed ? "particles" : "fallback"}
+      data-renderer={renderer}
       data-entered={visited ? "" : undefined}
       onPointerMove={move}
       onPointerLeave={leave}
     >
-      <CoreFallback />
-      {allowed && !settings.reduced && !failed && (
-        <CoreCanvas mobile={settings.mobile} playing={active} pointer={pointer} sound={sound} onReady={onReady} onFailure={onFailure} />
+      {failed && <CoreFallback />}
+      {showCanvas && (
+        <CoreCanvas
+          mobile={settings.mobile}
+          reduced={settings.reduced}
+          playing={active}
+          pointer={pointer}
+          sound={sound}
+          onReady={onReady}
+          onFailure={onFailure}
+        />
       )}
     </div>
   );
