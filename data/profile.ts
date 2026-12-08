@@ -3,9 +3,10 @@ import { skillGroups } from "./skills";
 
 export const profile = {
   name: "Poorna Chandu Moida",
-  location: "Hyderabad",
+  role: "Generative AI Developer",
+  location: "Hyderabad, India",
   education: {
-    institution: "NIAT",
+    institution: "NxtWave Institute of Advanced Technologies (NIAT)",
     degree: "B.Tech in Computer Science and Engineering",
     specialisation: "Generative AI",
     years: "2025–2029",
@@ -17,23 +18,32 @@ export const profile = {
     location: "Remote",
     date: "June 2026",
     work: [
-      "Built a fixture and points-table manager.",
-      "Built a responsive dashboard with Next.js, TypeScript, Tailwind CSS, and Framer Motion.",
-      "Shipped the project in one month using AI-assisted development.",
+      "Contributed team management, fixture scheduling, and match-result workflows with ball-accurate cricket overs validation.",
+      "Implemented points table and Net Run Rate calculation alongside sortable standings and CSV/print exports.",
+      "Built responsive Next.js, TypeScript, Tailwind CSS, and Framer Motion views with Supabase Realtime updates and 5s polling fallback within a one-month internship using AI-assisted development.",
     ],
   },
   certifications: {
-    subject: "Public Speaking",
+    subject: "Public Speaking (Introduction to Public Speaking, Speaking to Inform, Speaking to Persuade)",
     courses: 3,
     institution: "University of Washington via Coursera",
     year: 2026,
   },
-  work: "Builds AI agents, retrieval-augmented generation (RAG) apps, and automations using an AI-first approach.",
-  projects: projects.map(({ name, oneLiner, tech, liveUrl, githubUrl }) => ({
-    name, description: oneLiner, tech, liveUrl, githubUrl,
+  work: "Builds AI agents, retrieval-augmented generation (RAG) apps, intelligent automation tools, and full-stack web applications.",
+  projectsCount: "6 projects built",
+  projects: projects.map(({ name, oneLiner, tech, statusLabel, liveUrl, githubUrl }) => ({
+    name,
+    description: oneLiner,
+    tech,
+    status: statusLabel,
+    liveUrl,
+    githubUrl,
   })),
-  skills: skillGroups.map(({ title, tags }) => ({ group: title, skills: tags })),
-  languages: ["Telugu", "English"],
+  skills: skillGroups.map(({ title, skills }) => ({
+    group: title,
+    skills: skills.map((s) => s.name),
+  })),
+  languages: ["Telugu (native)", "English (professional working)"],
   currentlyLearning: "Strengthening Python and TypeScript fundamentals.",
   openTo: ["AI-training work", "internships", "freelance projects"],
   contact: {

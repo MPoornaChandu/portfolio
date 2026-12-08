@@ -62,6 +62,7 @@
 
 .footer {
   display: flex;
+  width: 100%;
   min-height: 4.3rem;
   flex-wrap: wrap;
   align-items: center;

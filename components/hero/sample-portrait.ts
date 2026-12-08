@@ -1,7 +1,7 @@
 const luminance = (red: number, green: number, blue: number) => Math.round(0.2126 * red + 0.7152 * green + 0.0722 * blue);
 
 export function samplePortrait(image: HTMLImageElement, count: number, colorImage?: HTMLImageElement) {
-  const height = count > 8_000 ? 400 : 240;
+  const height = count > 8_000 ? 400 : 160;
   const aspect = 1192 / 1449;
   const width = Math.round(height * aspect);
   const canvas = document.createElement("canvas");

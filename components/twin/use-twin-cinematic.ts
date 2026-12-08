@@ -335,7 +335,6 @@ export function useTwinCinematic({ dialog, launcher, stage }: Elements, onPanelO
 
     const closeButton = panel.querySelector("[data-twin-close]");
     setPhase("IDLE");
-    if (!motion.matches && !document.hidden) void media.metadata().catch(() => {});
     prewarm.current = () => { preloaded = true; warm(); };
     closeButton?.addEventListener("click", close);
     panel.addEventListener("cancel", closeCancel);

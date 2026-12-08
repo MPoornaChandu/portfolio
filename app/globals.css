@@ -68,6 +68,9 @@ body::after {
   z-index: 65;
   top: 0.75rem;
   left: var(--gutter);
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
   padding: 0.55rem 0.9rem;
   background: var(--ink);
   color: var(--bg);
@@ -95,7 +98,7 @@ body::after {
   outline: none;
 }
 
-.stage-frame {
+:where(.stage-frame) {
   display: grid;
   position: relative;
   align-items: end;
@@ -169,14 +172,17 @@ body::after {
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
   min-height: 2.75rem;
+  padding-inline: 0.25rem;
   font-size: 0.875rem;
   font-weight: 500;
 }
 
 .nav-link::before, .mobile-nav a::before {
   position: absolute;
-  left: -0.65rem;
+  left: -0.45rem;
   width: 0.25rem;
   height: 0.25rem;
   border-radius: 50%;
@@ -338,16 +344,16 @@ html[data-intro] #site-shell {
   overflow: clip;
 }
 
-html[data-intro] .intro { display: block; animation: introLifetime 1.8s step-end both; }
+html[data-intro] .intro { display: block; animation: introLifetime 1.15s step-end both; }
 
-html[data-intro] .intro-dot { animation: introPulse .29s ease-in-out both; }
-html[data-intro] .intro-glow { animation: introGlow .26s ease-out .26s both; }
-html[data-intro] .intro-seed { animation: introDisappear .26s ease .43s both; }
-html[data-intro] .intro-monogram { animation: introAppear .16s ease-out .54s both; }
-html[data-intro] .intro-letter { animation: introLetter .2s cubic-bezier(.22, 1, .36, 1) both; }
-html[data-intro] .intro-counter { animation: introAppear .08s ease 1.05s both, introCount .3s linear 1.06s both; }
-html[data-intro] .intro-content { animation: introDisappear .1s ease 1.39s both; }
-html[data-intro] .intro-curtain { animation: introCurtain .31s cubic-bezier(.65, 0, .35, 1) 1.4s both; }
+html[data-intro] .intro-dot { animation: introPulse .2s ease-in-out both; }
+html[data-intro] .intro-glow { animation: introGlow .18s ease-out .17s both; }
+html[data-intro] .intro-seed { animation: introDisappear .16s ease .29s both; }
+html[data-intro] .intro-monogram { animation: introAppear .13s ease-out .34s both; }
+html[data-intro] .intro-letter { animation: introLetter .16s cubic-bezier(.22, 1, .36, 1) both; }
+html[data-intro] .intro-counter { animation: introAppear .07s ease .68s both, introCount .24s linear .68s both; }
+html[data-intro] .intro-content { animation: introDisappear .09s ease .85s both; }
+html[data-intro] .intro-curtain { animation: introCurtain .24s cubic-bezier(.65, 0, .35, 1) .86s both; }
 .intro-curtain--top { --intro-curtain-offset: -100%; }
 .intro-curtain--bottom { --intro-curtain-offset: 100%; }
 

@@ -5,6 +5,7 @@ import { CustomCursor } from "@/components/custom-cursor";
 import { IntroLoader } from "@/components/intro-loader";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { TwinChat } from "@/components/twin/twin-chat";
+import { profile } from "@/data/profile";
 import { SITE_URL, siteDescription, siteName, siteTitle } from "@/data/site";
 import "lenis/dist/lenis.css";
 import "./globals.css";
@@ -35,7 +36,7 @@ const prepareIntro = `(() => {
     const onClick = (event) => { if (event.target instanceof Element && event.target.closest('[data-intro-skip]')) finish(); };
     const onKey = (event) => { if (event.key === 'Escape') finish(); };
     const onMotion = () => { if (motion.matches) finish(); };
-    const deadline = setTimeout(finish, 2800);
+    const deadline = setTimeout(finish, 1800);
     document.addEventListener('animationend', onEnd);
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
@@ -53,11 +54,39 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: siteTitle, description: siteDescription, images: [`${SITE_URL}/opengraph-image`] },
 };
 
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": `${SITE_URL}#person`,
+      name: profile.name,
+      url: SITE_URL,
+      jobTitle: profile.role,
+      description: profile.work,
+      email: `mailto:${profile.contact.email}`,
+      address: { "@type": "PostalAddress", addressLocality: "Hyderabad", addressCountry: "IN" },
+      affiliation: { "@type": "CollegeOrUniversity", name: profile.education.institution },
+      sameAs: [profile.contact.github, profile.contact.linkedin],
+      knowsAbout: ["Generative AI", "AI Agents", "LangGraph", "Retrieval-Augmented Generation", "Next.js", "TypeScript", "Python", "FastAPI"],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}#website`,
+      url: SITE_URL,
+      name: siteTitle,
+      description: siteDescription,
+      author: { "@id": `${SITE_URL}#person` },
+    },
+  ],
+};
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: prepareIntro }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       </head>
       <body className={`${display.variable} ${body.variable} ${mono.variable}`}>
         <IntroLoader />

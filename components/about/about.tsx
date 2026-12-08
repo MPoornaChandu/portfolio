@@ -10,9 +10,9 @@ import styles from "./about.module.css";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-const about = "I'm a second-year Computer Science student specialising in Generative AI. I work AI-first: I design, build and ship real products fast — multi-agent research tools, document assistants that answer from your PDFs, stock-analysis dashboards and browser automation agents. Right now I'm sharpening my Python and TypeScript fundamentals and looking for AI-training work, internships and freelance projects.";
+const about = "I'm a second-year Computer Science student at NIAT, Hyderabad specialising in Generative AI. I work AI-first: I design, build and ship real systems — multi-agent research tools, OCR-powered document RAG assistants, financial indicator dashboards, and Playwright browser automation tools. Right now I'm sharpening my Python and TypeScript fundamentals and open to internships, AI-training work, and freelance projects.";
 const words = about.split(" ");
-const facts = ["6 live projects", "1 internship", "Telugu · English"];
+const facts = ["6 projects built", "1 internship", "Telugu · English"];
 
 export function About() {
   const section = useRef<HTMLElement>(null);

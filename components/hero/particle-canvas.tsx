@@ -155,7 +155,9 @@ export default function ParticleCanvas({ active, image, ...props }: ParticleCanv
         if (color) color.src = getImageProps({ src: "/poorna-cutout-color.png", alt: "", width: 384, height: 467 }).props.src;
         const [, decodedColor] = await Promise.all([image.decode(), color?.decode().then(() => color, () => undefined)]);
         if (cancelled) return;
-        const samples = samplePortrait(image, mobile ? 4_800 : 28_000, decodedColor);
+        if (mobile) await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+        if (cancelled) return;
+        const samples = samplePortrait(image, mobile ? 3_200 : 28_000, decodedColor);
         if (samples) setPortrait(samples);
         else onFailure();
       } catch {
@@ -173,7 +175,7 @@ export default function ParticleCanvas({ active, image, ...props }: ParticleCanv
     <Canvas
       aria-hidden="true"
       frameloop={active ? (props.reduced ? "demand" : "always") : "never"}
-      dpr={props.mobile ? [1, 1.25] : [1, 1.55]}
+      dpr={props.mobile ? [1, 1.15] : [1, 1.55]}
       gl={{ alpha: true, antialias: false, depth: false, stencil: false, powerPreference: props.mobile ? "low-power" : "high-performance" }}
       fallback={null}
     >

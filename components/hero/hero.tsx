@@ -13,7 +13,15 @@ import styles from "./hero.module.css";
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 
-export function Hero() {
+const specializations = [
+  "Agentic AI",
+  "Generative AI",
+  "RAG Systems",
+  "Full-Stack Development",
+  "Intelligent Automation",
+];
+
+export function Hero({ resumeAvailable = false }: { resumeAvailable?: boolean }) {
   const section = useRef<HTMLElement>(null);
   const titleLayer = useRef<HTMLDivElement>(null);
   const portraitLayer = useRef<HTMLDivElement>(null);
@@ -28,8 +36,8 @@ export function Hero() {
       const words = gsap.utils.toArray<HTMLElement>("[data-hero-reveal]", section.current);
       gsap.set(words, { yPercent: 120 });
       entrance
-        .to(words.slice(0, 3), { yPercent: 0, duration: 0.79, stagger: 0.095, ease: "power4.out", clearProps: "transform" })
-        .to(words.slice(3), { yPercent: 0, duration: 0.62, stagger: 0.062, ease: "power3.out", clearProps: "transform" }, 0.3);
+        .to(words.slice(0, 1), { yPercent: 0, duration: 0.42, ease: "power4.out", clearProps: "transform" })
+        .to(words.slice(1), { yPercent: 0, duration: 0.4, stagger: 0.045, ease: "power3.out", clearProps: "transform" }, 0.1);
 
       const intro = new MutationObserver(startEntrance);
       function startEntrance() {
@@ -68,13 +76,13 @@ export function Hero() {
     <section ref={section} id="hero" className={`section-stage ${styles.hero}`} aria-labelledby="hero-title" tabIndex={-1}>
       <div className={`stage-frame ${styles.frame}`}>
         <div className={styles.location}>
-          <p data-hero-reveal className="font-mono">[ HYDERABAD · B.TECH CSE (GEN AI) @ NIAT ]</p>
+          <p data-hero-reveal className="font-mono">[ HYDERABAD · B.TECH CSE (GEN AI) @ NIAT · OPEN TO INTERNSHIPS ]</p>
         </div>
 
         <div ref={titleLayer} className={styles.heading}>
           <h1 id="hero-title" className={styles.title}>
-            <span className={styles.titleMask}><ChromeText data-hero-reveal>AI</ChromeText></span>{" "}
-            <span className={styles.titleMask}><ChromeText data-hero-reveal>Engineer</ChromeText></span>
+            <span className={styles.titleMask}><ChromeText>Generative AI</ChromeText></span>
+            <span className={styles.titleMask}><ChromeText>Developer</ChromeText></span>
           </h1>
         </div>
 
@@ -84,11 +92,17 @@ export function Hero() {
 
         <div className={styles.copy}>
           <div className={styles.copyMask}><p data-hero-reveal className={styles.name}>Poorna Chandu Moida</p></div>
-          <div className={styles.copyMask}><p data-hero-reveal className={styles.tagline}>I build AI agents, RAG apps and automations that actually ship.</p></div>
+          <div className={styles.copyMask}><p data-hero-reveal className={styles.headline}>Building intelligent systems that solve real-world problems.</p></div>
+          <div className={styles.copyMask}><p data-hero-reveal className={styles.tagline}>I build AI agents, retrieval-augmented generation systems, intelligent automation tools and full-stack applications.</p></div>
+          <ul className={`${styles.specializations} font-mono`} aria-label="Core specializations">
+            {specializations.map((item) => <li key={item}>{item}</li>)}
+          </ul>
           <div className={styles.actions}>
-            <a className={`${styles.action} ${styles.primary}`} href="#work">See my work</a>
+            <a className={`${styles.action} ${styles.primary}`} href="#work">Explore My Work</a>
+            {resumeAvailable && <a className={styles.action} href="/resume.pdf" download>Download Résumé</a>}
+            <a className={styles.action} href="#contact">Contact Me</a>
             <button
-              className={styles.action}
+              className={`${styles.action} ${styles.twinAction}`}
               type="button"
               aria-haspopup="dialog"
               aria-controls={AI_TWIN_DIALOG_ID}

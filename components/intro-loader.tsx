@@ -19,7 +19,7 @@ export function IntroLoader() {
             <span key={index} className="intro-space" />
           ) : (
             <span key={index} className="intro-letter-mask">
-              <ChromeText className="intro-letter" style={{ animationDelay: `${544 + index * 27}ms` }}>{letter}</ChromeText>
+              <ChromeText className="intro-letter" style={{ animationDelay: `${340 + index * 18}ms` }}>{letter}</ChromeText>
             </span>
           ))}
         </div>
