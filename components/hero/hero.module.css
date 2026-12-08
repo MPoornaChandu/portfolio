@@ -128,7 +128,7 @@
   grid-area: copy;
   z-index: 3;
   position: relative;
-  width: min(100%, 34rem);
+  width: min(100%, 36rem);
   align-self: end;
   justify-self: start;
 }
@@ -285,7 +285,8 @@
 
   .location { width: calc(100% + var(--hero-inset)); }
   .copy { padding-inline-end: max(0px, calc(var(--mobile-right-clearance) - var(--hero-inset))); }
-  .action { min-width: 7rem; padding-inline: 0.6rem; font-size: 0.8125rem; }
+  .actions { flex-direction: column; align-items: stretch; }
+  .action { width: 100%; min-width: 0; padding-inline: 0.9rem; font-size: 0.875rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

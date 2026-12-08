@@ -1,6 +1,6 @@
 # Poorna Chandu Moida · Portfolio
 
-My AI engineering and full-stack portfolio shows my projects, experience, and contact details. The AI Twin can answer questions about my work in chat or voice mode.
+My Generative AI Developer portfolio shows my projects, experience, and contact details. The AI Twin can answer questions about my work in chat or voice mode.
 
 ## Stack
 

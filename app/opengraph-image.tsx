@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { siteName } from "@/data/site";
 
-export const alt = `${siteName}, AI Engineer`;
+export const alt = `${siteName} — Generative AI Developer`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -18,7 +18,7 @@ export default function OpenGraphImage() {
       </div>
       <div style={{ display: "flex", flexDirection: "column", marginTop: 8 }}>
         <span style={{ fontSize: 48, color: "#EDEDEF", letterSpacing: "-0.04em" }}>{siteName}</span>
-        <span style={{ fontSize: 142, lineHeight: 1.18, letterSpacing: "-0.07em", fontWeight: 800, backgroundImage: "linear-gradient(180deg, #FFFFFF 15%, #D9D9DE 35%, #8E8E96 60%, #F2F2F4 78%, #A7A7AF 100%)", backgroundClip: "text", color: "transparent" }}>AI ENGINEER</span>
+        <span style={{ fontSize: 82, lineHeight: 1.08, letterSpacing: "-0.04em", fontWeight: 800, backgroundImage: "linear-gradient(180deg, #FFFFFF 15%, #D9D9DE 35%, #8E8E96 60%, #F2F2F4 78%, #A7A7AF 100%)", backgroundClip: "text", color: "transparent" }}>GENERATIVE AI DEVELOPER</span>
       </div>
       <div style={{ display: "flex", alignItems: "center", borderTop: "1px solid #45454c", paddingTop: 24, fontSize: 25, gap: 15 }}>
         <span style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#C8FF3D" }} />

@@ -1,7 +1,7 @@
 .frame {
   align-items: start;
   justify-items: stretch;
-  padding-block: clamp(3rem, 6.5vw, 6.5rem) clamp(3.5rem, 7vw, 6.5rem);
+  padding-block: clamp(3rem, 6.5vw, 6.5rem) clamp(2.1rem, 4.2vw, 3.9rem);
 }
 
 .skillsHint {
@@ -173,6 +173,11 @@
   border-bottom: 1px solid var(--line);
 }
 
+.group:last-child {
+  min-height: 0;
+  padding-block-end: clamp(0.85rem, 2.1vw, 1.5rem);
+}
+
 .group:first-child { border-top: 1px solid var(--line); }
 
 .group h3 {
@@ -264,6 +269,7 @@
   .coreStage { height: min(78vw, 25rem); min-height: 13.5rem; }
   .voiceCaptions { max-height: 10rem; }
   .group { min-height: auto; padding-block: 1.7rem; }
+  .group:last-child { padding-block-end: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

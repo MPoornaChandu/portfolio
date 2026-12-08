@@ -1,9 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type RefObject } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { AdditiveBlending, MathUtils, type Group, type ShaderMaterial } from "three";
-import { SceneBoundary } from "@/components/scene-boundary";
+import { useEffect, useRef, type RefObject } from "react";
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  Group,
+  MathUtils,
+  PerspectiveCamera,
+  Points,
+  Scene,
+  ShaderMaterial,
+  WebGLRenderer,
+} from "three";
 import { createCoreParticles } from "./jarvis-core-particles";
 import type { CoreVoiceSignal } from "./use-twin-voice";
 import styles from "./skills.module.css";
@@ -119,115 +128,199 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-function CorePoints({ mobile, reduced, playing, pointer, sound, onReady, onFailure }: CoreProps) {
-  const renderer = useThree((state) => state.gl);
-  const invalidate = useThree((state) => state.invalidate);
-  const size = useThree((state) => state.size);
-  const group = useRef<Group>(null);
-  const material = useRef<ShaderMaterial>(null);
-  const notified = useRef(false);
-  const orbitSpeed = useRef(1);
-  const particles = useMemo(() => createCoreParticles(mobile ? 4_200 : 18_000), [mobile]);
-  const initialUniforms = useMemo(() => ({
-    uTime: { value: 0 },
-    uOrbitTime: { value: 0 },
-    uMic: { value: 0 },
-    uSpeech: { value: 0 },
-    uAssembly: { value: 0 },
-    uHover: { value: 0 },
-    uPixelScale: { value: 1 },
-  }), []);
+export default function JarvisCoreCanvas({
+  mobile,
+  reduced,
+  playing,
+  pointer,
+  sound,
+  onReady,
+  onFailure,
+}: CoreProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const stateRef = useRef({ mobile, reduced, playing });
+  stateRef.current = { mobile, reduced, playing };
+  const syncLoopRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+
+    let renderer: WebGLRenderer;
+    try {
+      renderer = new WebGLRenderer({
+        alpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: "low-power",
+      });
+      renderer.setClearColor(0x000000, 0);
+    } catch {
+      onFailure();
+      return;
+    }
+
     const canvas = renderer.domElement;
-    canvas.addEventListener("webglcontextlost", onFailure);
-    return () => canvas.removeEventListener("webglcontextlost", onFailure);
-  }, [onFailure, renderer]);
+    canvas.style.display = "block";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    host.appendChild(canvas);
+
+    function onContextLost(event: Event) {
+      event.preventDefault();
+      onFailure();
+    }
+    canvas.addEventListener("webglcontextlost", onContextLost);
+
+    const particles = createCoreParticles(mobile ? 4_200 : 18_000);
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(particles.positions, 3));
+    geometry.setAttribute("aCloud", new BufferAttribute(particles.cloud, 3));
+    geometry.setAttribute("aDetail", new BufferAttribute(particles.details, 4));
+    geometry.setAttribute("aOrbit", new BufferAttribute(particles.orbits, 4));
+
+    const uniforms = {
+      uTime: { value: 0 },
+      uOrbitTime: { value: 0 },
+      uMic: { value: 0 },
+      uSpeech: { value: 0 },
+      uAssembly: { value: 0 },
+      uHover: { value: 0 },
+      uPixelScale: { value: 1 },
+    };
+
+    const material = new ShaderMaterial({
+      uniforms,
+      vertexShader,
+      fragmentShader,
+      blending: AdditiveBlending,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    });
+
+    const points = new Points(geometry, material);
+    points.frustumCulled = false;
+
+    const group = new Group();
+    group.add(points);
+
+    const scene = new Scene();
+    scene.add(group);
+
+    const camera = new PerspectiveCamera(32, 1, 0.1, 20);
+    camera.position.set(0, 0, 8.4);
+
+    let sizeHeight = 0;
+    let currentDpr = 1;
+    let frameId = 0;
+    let lastTime = performance.now();
+    let notified = false;
+    let orbitSpeed = 1;
+
+    function updateViewportSize() {
+      const rect = host!.getBoundingClientRect();
+      const width = Math.round(rect.width);
+      sizeHeight = Math.round(rect.height);
+      if (!width || !sizeHeight) return;
+      const maxDpr = stateRef.current.mobile ? 1.25 : 1.5;
+      currentDpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), maxDpr);
+      renderer.setPixelRatio(currentDpr);
+      renderer.setSize(width, sizeHeight, false);
+      camera.aspect = width / sizeHeight;
+      camera.updateProjectionMatrix();
+    }
+
+    function renderFrame(now: number) {
+      if (!sizeHeight) return;
+      const { mobile: isMobile, reduced: isReduced, playing: isPlaying } = stateRef.current;
+      const delta = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      uniforms.uPixelScale.value = currentDpr * MathUtils.clamp(sizeHeight / 470, 0.68, 1.17) * (isMobile ? 1.51 : 1.10);
+
+      if (isReduced) {
+        uniforms.uTime.value = 0;
+        uniforms.uOrbitTime.value = 0;
+        uniforms.uMic.value = 0;
+        uniforms.uSpeech.value = 0;
+        uniforms.uAssembly.value = 1;
+        uniforms.uHover.value = 0;
+        group.rotation.set(0, 0, 0);
+      } else if (isPlaying) {
+        uniforms.uTime.value += delta;
+        const { phase, readMicLevel, lastSpokenBoundary } = sound.current;
+        orbitSpeed = MathUtils.damp(orbitSpeed, phase === "thinking" ? 3.4 : 1, 5.5, delta);
+        uniforms.uOrbitTime.value += delta * orbitSpeed;
+        const micLevel = phase === "listening" ? (readMicLevel?.() ?? 0) : 0;
+        uniforms.uMic.value = MathUtils.damp(uniforms.uMic.value, micLevel, 13, delta);
+        const accent = Math.exp(-(performance.now() - lastSpokenBoundary) / 115);
+        const speechPulse = phase === "speaking" ? Math.max(accent, 0.16 + 0.19 * Math.sin(uniforms.uTime.value * 13)) : 0;
+        uniforms.uSpeech.value = MathUtils.damp(uniforms.uSpeech.value, speechPulse, 18, delta);
+        uniforms.uAssembly.value = Math.min(1, uniforms.uAssembly.value + delta / 1.48);
+        const hovering = !isMobile && pointer.current.hovering;
+        uniforms.uHover.value = MathUtils.damp(uniforms.uHover.value, Number(hovering), 6.3, delta);
+        const x = hovering ? pointer.current.x : 0;
+        const y = hovering ? pointer.current.y : 0;
+        group.rotation.x = MathUtils.damp(group.rotation.x, -y * 0.30, 5.8, delta);
+        group.rotation.y = MathUtils.damp(group.rotation.y, x * 0.38, 5.8, delta);
+      }
+
+      renderer.render(scene, camera);
+
+      if (!notified) {
+        notified = true;
+        onReady();
+      }
+    }
+
+    function loop(now: number) {
+      frameId = 0;
+      if (!stateRef.current.playing || stateRef.current.reduced) return;
+      renderFrame(now);
+      frameId = requestAnimationFrame(loop);
+    }
+
+    function syncLoop() {
+      cancelAnimationFrame(frameId);
+      frameId = 0;
+      if (!stateRef.current.playing) return;
+      lastTime = performance.now();
+      if (stateRef.current.reduced) {
+        renderFrame(lastTime);
+      } else {
+        frameId = requestAnimationFrame(loop);
+      }
+    }
+
+    syncLoopRef.current = syncLoop;
+    updateViewportSize();
+    const resizeObserver = new ResizeObserver(() => {
+      updateViewportSize();
+      if (stateRef.current.reduced && stateRef.current.playing) {
+        renderFrame(performance.now());
+      }
+    });
+    resizeObserver.observe(host);
+    syncLoop();
+
+    return () => {
+      syncLoopRef.current = null;
+      cancelAnimationFrame(frameId);
+      resizeObserver.disconnect();
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      geometry.dispose();
+      material.dispose();
+      renderer.dispose();
+      if (canvas.parentNode === host) host.removeChild(canvas);
+    };
+  }, [mobile, onFailure, onReady, pointer, sound]);
 
   useEffect(() => {
-    if (reduced && playing) invalidate();
-  }, [invalidate, playing, reduced, size.height, size.width]);
+    syncLoopRef.current?.();
+  }, [playing, reduced, mobile]);
 
-  useFrame(({ size, viewport }, delta) => {
-    if (!material.current || !group.current) return;
-    const uniforms = material.current.uniforms as typeof initialUniforms;
-    uniforms.uPixelScale.value = viewport.dpr * MathUtils.clamp(size.height / 470, 0.68, 1.17) * (mobile ? 1.51 : 1.10);
-
-    if (reduced) {
-      uniforms.uTime.value = 0;
-      uniforms.uOrbitTime.value = 0;
-      uniforms.uMic.value = 0;
-      uniforms.uSpeech.value = 0;
-      uniforms.uAssembly.value = 1;
-      uniforms.uHover.value = 0;
-      group.current.rotation.set(0, 0, 0);
-    } else if (playing) {
-      const step = Math.min(delta, 0.05);
-      uniforms.uTime.value += step;
-      const { phase, readMicLevel, lastSpokenBoundary } = sound.current;
-      orbitSpeed.current = MathUtils.damp(orbitSpeed.current, phase === "thinking" ? 3.4 : 1, 5.5, step);
-      uniforms.uOrbitTime.value += step * orbitSpeed.current;
-      const micLevel = phase === "listening" ? (readMicLevel?.() ?? 0) : 0;
-      uniforms.uMic.value = MathUtils.damp(uniforms.uMic.value, micLevel, 13, step);
-      // Speech synthesis exposes word boundaries but not an audio stream for metering.
-      const accent = Math.exp(-(performance.now() - lastSpokenBoundary) / 115);
-      const speechPulse = phase === "speaking" ? Math.max(accent, 0.16 + 0.19 * Math.sin(uniforms.uTime.value * 13)) : 0;
-      uniforms.uSpeech.value = MathUtils.damp(uniforms.uSpeech.value, speechPulse, 18, step);
-      uniforms.uAssembly.value = Math.min(1, uniforms.uAssembly.value + step / 1.48);
-      const hovering = !mobile && pointer.current.hovering;
-      uniforms.uHover.value = MathUtils.damp(uniforms.uHover.value, Number(hovering), 6.3, step);
-      const x = hovering ? pointer.current.x : 0;
-      const y = hovering ? pointer.current.y : 0;
-      group.current.rotation.x = MathUtils.damp(group.current.rotation.x, -y * 0.30, 5.8, step);
-      group.current.rotation.y = MathUtils.damp(group.current.rotation.y, x * 0.38, 5.8, step);
-    }
-
-    if (!notified.current) {
-      notified.current = true;
-      onReady();
-    }
-  });
-
-  return (
-    <group ref={group}>
-      <points frustumCulled={false}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[particles.positions, 3]} />
-          <bufferAttribute attach="attributes-aCloud" args={[particles.cloud, 3]} />
-          <bufferAttribute attach="attributes-aDetail" args={[particles.details, 4]} />
-          <bufferAttribute attach="attributes-aOrbit" args={[particles.orbits, 4]} />
-        </bufferGeometry>
-        <shaderMaterial
-          ref={material}
-          uniforms={initialUniforms}
-          vertexShader={vertexShader}
-          fragmentShader={fragmentShader}
-          blending={AdditiveBlending}
-          transparent
-          depthTest={false}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </points>
-    </group>
-  );
-}
-
-export default function JarvisCoreCanvas(props: CoreProps) {
-  const { mobile, reduced, playing, onFailure } = props;
-
-  return (
-    <div className={styles.coreCanvas}>
-      <SceneBoundary onFailure={onFailure}>
-        <Canvas
-          camera={{ position: [0, 0, 8.4], fov: 32, near: 0.1, far: 20 }}
-          dpr={mobile ? [1, 1.25] : [1, 1.5]}
-          frameloop={playing ? (reduced ? "demand" : "always") : "never"}
-          gl={{ alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" }}
-        >
-          <CorePoints {...props} />
-        </Canvas>
-      </SceneBoundary>
-    </div>
-  );
+  return <div ref={hostRef} className={styles.coreCanvas} />;
 }

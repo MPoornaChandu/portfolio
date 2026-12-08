@@ -31,12 +31,12 @@ export const profile = {
   },
   work: "Builds AI agents, retrieval-augmented generation (RAG) apps, intelligent automation tools, and full-stack web applications.",
   projectsCount: "6 projects built",
-  projects: projects.map(({ name, oneLiner, tech, statusLabel, liveUrl, githubUrl }) => ({
+  projects: projects.map(({ name, oneLiner, tech, status, statusLabel, liveUrl, githubUrl }) => ({
     name,
     description: oneLiner,
     tech,
     status: statusLabel,
-    liveUrl,
+    liveUrl: status === "live" ? liveUrl : null,
     githubUrl,
   })),
   skills: skillGroups.map(({ title, skills }) => ({

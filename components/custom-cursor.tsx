@@ -68,18 +68,34 @@ export function CustomCursor() {
       if (!event.relatedTarget) hideCursor();
     }
 
-    window.addEventListener("pointermove", moveCursor, { passive: true });
-    window.addEventListener("pointerout", leaveWindow);
-    window.addEventListener("blur", hideCursor);
-    window.addEventListener("scroll", updateTarget, { passive: true });
-    pointer.addEventListener("change", hideCursor);
+    function bind() {
+      if (!pointer.matches) {
+        hideCursor();
+        return undefined;
+      }
+      window.addEventListener("pointermove", moveCursor, { passive: true });
+      window.addEventListener("pointerout", leaveWindow);
+      window.addEventListener("blur", hideCursor);
+      window.addEventListener("scroll", updateTarget, { passive: true });
+      return () => {
+        hideCursor();
+        window.removeEventListener("pointermove", moveCursor);
+        window.removeEventListener("pointerout", leaveWindow);
+        window.removeEventListener("blur", hideCursor);
+        window.removeEventListener("scroll", updateTarget);
+      };
+    }
+
+    let unbind = bind();
+    function onPointerChange() {
+      unbind?.();
+      unbind = bind();
+    }
+
+    pointer.addEventListener("change", onPointerChange);
     return () => {
-      hideCursor();
-      window.removeEventListener("pointermove", moveCursor);
-      window.removeEventListener("pointerout", leaveWindow);
-      window.removeEventListener("blur", hideCursor);
-      window.removeEventListener("scroll", updateTarget);
-      pointer.removeEventListener("change", hideCursor);
+      unbind?.();
+      pointer.removeEventListener("change", onPointerChange);
     };
   }, []);
 

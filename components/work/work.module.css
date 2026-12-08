@@ -247,6 +247,101 @@
   .number, .arrow { align-self: start; }
 }
 
+@media (width < 640px) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: none;
+    align-items: start;
+    column-gap: 0.55rem;
+    row-gap: 0.48rem;
+    padding: 1.15rem 0.5rem 1.35rem;
+  }
+
+  .rowCopy,
+  .titleRow,
+  .metaCol {
+    display: contents;
+  }
+
+  .number {
+    grid-area: auto;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    padding-top: 0.14rem;
+  }
+
+  .rowCopy h3 {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    font-size: clamp(1.15rem, 4.9vw, 1.45rem);
+    line-height: 1.12;
+  }
+
+  .titleLink {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .year {
+    grid-area: auto;
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    padding-top: 0.14rem;
+  }
+
+  .arrow {
+    grid-area: auto;
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    place-items: center end;
+    margin-block: -0.65rem;
+  }
+
+  .statusBadge {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .oneLiner {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .capability {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .tech {
+    grid-column: 1 / -1;
+    grid-row: 5;
+  }
+
+  .rowLinks {
+    grid-column: 1 / -1;
+    grid-row: 6;
+    margin-top: 0.15rem;
+  }
+
+  .rowAction {
+    padding-inline: 0.55rem;
+  }
+
+  .thumbnail {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .row, .arrow, .rowAction { transition: none; }
   .row:hover .arrow { transform: none; }

@@ -84,20 +84,37 @@ export function WorkPreview({ children }: { children: ReactNode }) {
       if (active) follow(document.elementFromPoint(mouseX, mouseY));
     }
 
-    area.addEventListener("pointermove", move, { passive: true });
-    area.addEventListener("pointerleave", hide);
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    window.addEventListener("blur", hide);
-    pointer.addEventListener("change", hide);
+    function bind() {
+      if (!pointer.matches) {
+        hide();
+        return undefined;
+      }
+      area.addEventListener("pointermove", move, { passive: true });
+      area.addEventListener("pointerleave", hide);
+      window.addEventListener("scroll", update, { passive: true });
+      window.addEventListener("resize", update);
+      window.addEventListener("blur", hide);
+      return () => {
+        hide();
+        area.removeEventListener("pointermove", move);
+        area.removeEventListener("pointerleave", hide);
+        window.removeEventListener("scroll", update);
+        window.removeEventListener("resize", update);
+        window.removeEventListener("blur", hide);
+      };
+    }
+
+    let unbind = bind();
+    function onPointerChange() {
+      unbind?.();
+      unbind = bind();
+    }
+
+    pointer.addEventListener("change", onPointerChange);
     return () => {
       cancelAnimationFrame(frame);
-      area.removeEventListener("pointermove", move);
-      area.removeEventListener("pointerleave", hide);
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-      window.removeEventListener("blur", hide);
-      pointer.removeEventListener("change", hide);
+      unbind?.();
+      pointer.removeEventListener("change", onPointerChange);
     };
   }, []);
 
@@ -106,7 +123,7 @@ export function WorkPreview({ children }: { children: ReactNode }) {
       {children}
       <div ref={card} className={styles.floating} data-open={preview.open} aria-hidden="true">
         <div className={styles.floatingImage}>
-          {preview.slug && <Image key={preview.slug} src={projectPreview(preview.slug)} alt="" fill sizes="(min-width: 1200px) 400px, 34vw" />}
+          {preview.slug && <Image key={preview.slug} src={projectPreview(preview.slug)} alt="" aria-hidden="true" fill sizes="(min-width: 1200px) 400px, 34vw" />}
         </div>
       </div>
     </div>

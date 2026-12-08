@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import { SceneBoundary } from "@/components/scene-boundary";
-import { supportsWebGL } from "@/components/webgl-support";
 import { useSceneVisibility } from "@/hooks/use-scene-visibility";
 import type { PortraitInput, PortraitMotion } from "./particle-canvas";
 import styles from "./hero.module.css";
@@ -57,7 +56,7 @@ export function HeroPortrait({ hero, motion }: { hero: RefObject<HTMLElement | n
 
   useEffect(() => {
     if (!active || failed || webglReady !== null) return;
-    if ("WebGL2RenderingContext" in window && supportsWebGL()) setWebglReady(true);
+    if ("WebGL2RenderingContext" in window) setWebglReady(true);
     else {
       setWebglReady(false);
       fail();

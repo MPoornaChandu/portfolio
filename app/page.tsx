@@ -1,15 +1,13 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import dynamic from "next/dynamic";
 import { About } from "@/components/about/about";
+import { Contact } from "@/components/contact/contact";
+import { Experience } from "@/components/experience/experience";
 import { Hero } from "@/components/hero/hero";
+import { Skills } from "@/components/skills/skills";
 import { SiteNav } from "@/components/site-nav";
-
-const Skills = dynamic(() => import("@/components/skills/skills").then((m) => m.Skills));
-const Work = dynamic(() => import("@/components/work/work").then((m) => m.Work));
-const Experience = dynamic(() => import("@/components/experience/experience").then((m) => m.Experience));
-const TwinSection = dynamic(() => import("@/components/twin/twin-section").then((m) => m.TwinSection));
-const Contact = dynamic(() => import("@/components/contact/contact").then((m) => m.Contact));
+import { TwinSection } from "@/components/twin/twin-section";
+import { Work } from "@/components/work/work";
 
 export default function Home() {
   const resumeAvailable = existsSync(join(process.cwd(), "public", "resume.pdf"));

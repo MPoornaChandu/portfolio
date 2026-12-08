@@ -11,14 +11,14 @@ import { AI_TWIN_DIALOG_ID, openTwin } from "@/components/twin/open-twin";
 import styles from "./hero.module.css";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
+if (typeof window !== "undefined") ScrollTrigger.config({ ignoreMobileResize: true });
 
 
 const specializations = [
   "Agentic AI",
-  "Generative AI",
   "RAG Systems",
-  "Full-Stack Development",
-  "Intelligent Automation",
+  "Generative AI",
+  "Full-Stack",
 ];
 
 export function Hero({ resumeAvailable = false }: { resumeAvailable?: boolean }) {
@@ -60,8 +60,8 @@ export function Hero({ resumeAvailable = false }: { resumeAvailable?: boolean })
       scroll
         .to(titleLayer.current, { y: () => (compact.matches ? 14 : 120) }, 0)
         .to(portraitLayer.current, { y: () => (compact.matches ? 6 : 62) }, 0)
-        .to(document.body, { "--hero-grain-shift": () => (compact.matches ? "0px" : "-36px") }, 0)
         .to(motion, { dissolve: 1 }, 0);
+      if (!compact.matches) scroll.to(document.body, { "--hero-grain-shift": "-36px" }, 0);
       return () => {
         intro.disconnect();
         motion.started = false;
@@ -99,8 +99,6 @@ export function Hero({ resumeAvailable = false }: { resumeAvailable?: boolean })
           </ul>
           <div className={styles.actions}>
             <a className={`${styles.action} ${styles.primary}`} href="#work">Explore My Work</a>
-            {resumeAvailable && <a className={styles.action} href="/resume.pdf" download>Download Résumé</a>}
-            <a className={styles.action} href="#contact">Contact Me</a>
             <button
               className={`${styles.action} ${styles.twinAction}`}
               type="button"
@@ -110,6 +108,7 @@ export function Hero({ resumeAvailable = false }: { resumeAvailable?: boolean })
             >
               Ask my AI twin
             </button>
+            {resumeAvailable && <a className={styles.action} href="/resume.pdf" download>Download Résumé</a>}
           </div>
         </div>
 

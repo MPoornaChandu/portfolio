@@ -11,7 +11,7 @@ export function Work() {
       <div className={`stage-frame ${styles.frame}`}>
         <div className={styles.sectionHeader}>
           <SectionTitle id="work-title">Work</SectionTitle>
-          <p className={`${styles.sectionLead} font-mono`}>6 projects built · verified status, source code, and system architectures</p>
+          <p className={`${styles.sectionLead} font-mono`}>6 projects · live demos · source code</p>
         </div>
 
         <WorkPreview>
@@ -35,7 +35,7 @@ export function Work() {
                       </h3>
                       <span className={`${styles.statusBadge} font-mono`} data-status={project.status}>{project.statusLabel}</span>
                     </div>
-                    <p>{project.oneLiner}</p>
+                    <p className={styles.oneLiner}>{project.oneLiner}</p>
                     <p className={`${styles.capability} font-mono`}>Highlight: {project.capability}</p>
                   </div>
 
@@ -59,7 +59,7 @@ export function Work() {
                   <span className={`${styles.year} font-mono`}>{project.year}</span>
 
                   <Link href={`/work/${project.slug}`} prefetch={false} className={styles.thumbnail} aria-label={`Inspect ${project.name} case study`}>
-                    <Image src={projectPreview(project.slug)} alt="" fill sizes="(max-width: 480px) 66px, 104px" />
+                    <Image src={projectPreview(project.slug)} alt="" aria-hidden="true" fill sizes="(max-width: 480px) 66px, 104px" />
                   </Link>
 
                   <Link href={`/work/${project.slug}`} prefetch={false} className={styles.arrow} aria-label={`Open ${project.name} case study`} data-cursor="view">
