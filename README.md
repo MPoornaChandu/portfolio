@@ -22,7 +22,7 @@ Open [127.0.0.1:3000](http://127.0.0.1:3000/). In an existing checkout, keep you
 | --- | --- |
 | `GEMINI_API_KEY` | Server-side Google AI API key for the AI Twin. Keep it in `.env.local` or Vercel project settings. |
 | `GEMINI_MODEL` | Gemini model ID your key can access. Defaults to `gemini-3.5-flash-lite` when blank. |
-| `SITE_URL` | Optional canonical production origin, such as `https://your-domain.com`. Vercel's production URL is used automatically when available. |
+| `NEXT_PUBLIC_SITE_URL` | Public origin for canonical URLs, Open Graph, the sitemap, and `robots.txt`. Defaults to `https://poornachandu.vercel.app` when unset or blank. |
 
 The portfolio can run without a Gemini key. The chat and voice reply need it. For voice mode, open the site over HTTPS or localhost and allow microphone access in Chrome or Edge.
 
@@ -59,5 +59,5 @@ npm start -- --hostname 127.0.0.1
 
 1. In Vercel, choose **Add New → Project**, connect GitHub, and import `portfolio`. Use the Next.js preset and leave the root directory at the repository root. [Vercel Git deployment guide](https://vercel.com/docs/git)
 2. Under **Environment Variables**, add `GEMINI_API_KEY` and `GEMINI_MODEL` for **Production**. Add them to **Preview** too if the AI Twin should work in preview deployments. [Vercel environment variable guide](https://vercel.com/docs/environment-variables)
-3. Click **Deploy** and open the production URL. If you're using a custom domain, set `SITE_URL` to that origin and redeploy so the sitemap and social links use it.
+3. Click **Deploy** and open the production URL. To change the canonical domain, set `NEXT_PUBLIC_SITE_URL` to the full origin and redeploy.
 4. Check the homepage, a project page, `/sitemap.xml`, `/robots.txt`, and one AI Twin reply.

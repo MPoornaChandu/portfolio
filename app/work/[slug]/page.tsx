@@ -9,7 +9,7 @@ import { ProjectImage } from "@/components/work/project-image";
 import { ProjectLink } from "@/components/work/project-link";
 import styles from "@/components/work/case-study.module.css";
 import { projects, projectPreview } from "@/data/projects";
-import { siteName } from "@/data/site";
+import { SITE_URL, siteName } from "@/data/site";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -24,12 +24,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const project = projects.find((item) => item.slug === slug);
   if (!project) notFound();
   const title = `${project.name} — ${siteName}`;
-  const url = `/work/${project.slug}`;
+  const url = `${SITE_URL}/work/${project.slug}`;
   return {
     title,
     description: project.oneLiner,
     alternates: { canonical: url },
-    openGraph: { title, description: project.oneLiner, url, siteName, type: "website", images: [projectPreview(project.slug)] },
+    openGraph: { title, description: project.oneLiner, url, siteName, type: "website", images: [`${SITE_URL}${projectPreview(project.slug)}`] },
+    twitter: { card: "summary_large_image", title, description: project.oneLiner, images: [`${SITE_URL}${projectPreview(project.slug)}`] },
   };
 }
 

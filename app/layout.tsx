@@ -5,7 +5,7 @@ import { CustomCursor } from "@/components/custom-cursor";
 import { IntroLoader } from "@/components/intro-loader";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { TwinChat } from "@/components/twin/twin-chat";
-import { siteDescription, siteName, siteTitle, siteUrl } from "@/data/site";
+import { SITE_URL, siteDescription, siteName, siteTitle } from "@/data/site";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 
@@ -43,12 +43,12 @@ const prepareIntro = `(() => {
 })();`;
 
 export const metadata: Metadata = {
-  metadataBase: siteUrl,
+  metadataBase: new URL(SITE_URL),
   title: siteTitle,
   description: siteDescription,
-  alternates: { canonical: "/" },
-  openGraph: { title: siteTitle, description: siteDescription, url: "/", siteName, type: "website", locale: "en_IN" },
-  twitter: { card: "summary_large_image" },
+  alternates: { canonical: SITE_URL },
+  openGraph: { title: siteTitle, description: siteDescription, url: SITE_URL, siteName, type: "website", locale: "en_IN" },
+  twitter: { card: "summary_large_image", title: siteTitle, description: siteDescription, images: [`${SITE_URL}/opengraph-image`] },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
